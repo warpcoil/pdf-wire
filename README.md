@@ -64,7 +64,7 @@ See [docs/REMEDIATION.md](docs/REMEDIATION.md) for how the two methods compare.
 ### Check existing PDFs
 
 - Shows the tag tree, reading order and untagged content, drawn over the rendered page.
-- Runs 19 automated rules mapped to WCAG success criteria and Matterhorn Protocol checkpoints.
+- Runs 20 automated rules mapped to WCAG success criteria and Matterhorn Protocol checkpoints.
 - Lists the checks that need a person, and exports an HTML accessibility report.
 
 ### What every exported PDF contains

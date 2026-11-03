@@ -92,6 +92,15 @@ const RULES = [
       if (!first) return 'na';
       if (headingLevel(first.role) !== 1) add({ node: first, title: 'First heading is ' + first.role + ', not H1', detail: 'The main title of the document is usually tagged H1.' });
     } },
+  { id: 'headingH1', title: 'Document has a level 1 heading', wcag: ['1.3.1', '2.4.6'], mh: '14', severity: 'error',
+    run(c, add) {
+      if (!c.doc.tagged) return 'skip';
+      if (c.ordered.some((n) => n.role === 'H1')) return;
+      const first = c.ordered.find((n) => headingLevel(n.role) || n.role === 'H');
+      if (!first) add({ title: 'Document has no H1 heading', detail: 'Tag the document’s main title as H1 so screen reader users know what the document is and where it starts.' });
+      else if (first.role === 'H') add({ node: first, title: 'Document has no H1 heading', detail: 'The headings are tagged H, which has no level. Tag the main title as H1 and the other headings H2 to H6.' });
+      else add({ node: first, title: 'Document has no H1 heading', detail: 'The highest heading is lower than H1. Tag the main title, for example “' + clip(first.text || '(no text)', 50) + '”, as H1.' });
+    } },
   { id: 'headingSkip', title: 'Heading levels are not skipped', wcag: ['1.3.1'], mh: '14', severity: 'error',
     run(c, add) {
       if (!c.doc.tagged) return 'skip';

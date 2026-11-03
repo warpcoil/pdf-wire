@@ -7,8 +7,11 @@
 //   rebuild       analyse -> rebuild as a draft -> describe images -> export -> release-gate audit
 //   tag in place  probe -> analyse -> tag model -> describe images -> write -> audit
 //
-// Every image gets a placeholder description, and a missing language is set
-// to en-GB, standing in for the person doing the review. Fails if either
+// Every image gets a placeholder description, a missing language is set to
+// en-GB, and a document with no H1 gets one (rebuild: a title heading is
+// added; tag in place: the first heading or paragraph is tagged H1), standing
+// in for the person doing the review. Tag in place can't add text, so a PDF
+// with no text at all (vector-chart.pdf) is expected to fail only on its H1. Fails if either
 // method throws or its output has an audit error. The tagged files are
 // written to build/.cache/remediated/ so they can also be checked with
 // build/check-tagged.py, which doesn't share any code with the app:
@@ -63,6 +66,8 @@ for (const f of files) {
     try {
       const d = await M.rebuildFromAnalysis('test.pdf', X, R, null);
       for (const b of d.blocks) if (b.type === 'image') b.alt = 'Placeholder description for the test';
+      if (!d.blocks.some((b) => b.type === 'heading' && b.level === 1 && b.text.trim()))
+        d.blocks.unshift({ id: 'testh1', type: 'heading', style: {}, level: 1, text: d.title || 'Test document' });
       const o = await buildPdf(d);
       const { C } = await auditBytes(o.bytes.slice());
       out.rebuild = { pages: o.pages, bytes: o.bytes.length, errors: errs(C) };
@@ -71,10 +76,16 @@ for (const f of files) {
       const T = await M.prepareTagging('test.pdf', u, X, null);
       for (const b of T.blocks) if (b.role === 'Figure') b.alt = 'Placeholder description for the test';
       if (!T.lang) T.lang = 'en-GB';
+      if (!T.blocks.some((b) => b.role === 'H1')) {
+        const h = T.blocks.find((b) => /^H[1-6]$/.test(b.role)) || T.blocks.find((b) => b.role === 'P');
+        if (h) h.role = 'H1'; else out.noText = true;
+      }
       const w = await M.writeTagged(T);
       const { A, C } = await auditBytes(w.bytes.slice());
       let s = ''; for (let i = 0; i < w.bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, w.bytes.subarray(i, i + 0x8000));
-      out.tag = { tags: A.ordered.length, bytes: w.bytes.length, ua: w.conform.ua, errors: errs(C), b64: btoa(s) };
+      let e = errs(C);
+      if (out.noText && e.length === 1 && e[0] === 'Document has no H1 heading') { e = []; out.tagExpected = 'blocked as expected: no text to tag as H1'; }
+      out.tag = { tags: A.ordered.length, bytes: w.bytes.length, ua: w.conform.ua, errors: e, b64: btoa(s) };
     } catch (e) { out.tag = { errors: ['exception: ' + e.message] }; }
     pdf.destroy();
     return out;
@@ -86,7 +97,7 @@ for (const f of files) {
   console.log(`${ok ? 'pass' : 'FAIL'}  ${basename(f)}`);
   console.log(`      found    ${fd.pages} pages, ${fd.blocks} blocks (${fd.headings} headings, ${fd.tables} tables, ${fd.images} images)${fd.flags.length ? '; flags: ' + fd.flags.join(', ') : ''}`);
   console.log(`      rebuild  ${r.rebuild.errors.length ? r.rebuild.errors.join('; ') : r.rebuild.pages + ' pages, ' + r.rebuild.bytes + ' bytes, 0 audit errors'}`);
-  console.log(`      tag      ${r.tag.errors.length ? r.tag.errors.join('; ') : r.tag.tags + ' tags, ' + r.tag.bytes + ' bytes, 0 audit errors' + (r.tag.ua ? ', claims PDF/UA' : ', no PDF/UA claim')}`);
+  console.log(`      tag      ${r.tag.errors.length ? r.tag.errors.join('; ') : r.tagExpected ? r.tag.tags + ' tags, ' + r.tagExpected : r.tag.tags + ' tags, ' + r.tag.bytes + ' bytes, 0 audit errors' + (r.tag.ua ? ', claims PDF/UA' : ', no PDF/UA claim')}`);
 }
 await browser.close();
 if (pageErrors.length) { console.log('page errors:', pageErrors); failed++; }

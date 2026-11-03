@@ -28,7 +28,7 @@ src/
 │   ├── helpers.js          $, el(), icons, reference data, PDF.js setup, state
 │   ├── audit-loading.js    Opening PDFs and drafts
 │   ├── audit-analysis.js   Reading the tag tree, marked content and metadata
-│   ├── audit-rules.js      The 19 audit rules
+│   ├── audit-rules.js      The 20 audit rules
 │   ├── audit-views.js      Tag tree, inspector, checker and page rendering; selection
 │   ├── audit-report.js     HTML accessibility report
 │   ├── pdf-writer.js       Layout and tagged PDF/UA-1 writer (buildPdf)

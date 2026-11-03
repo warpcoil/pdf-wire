@@ -1315,6 +1315,15 @@ const RULES = [
       if (!first) return 'na';
       if (headingLevel(first.role) !== 1) add({ node: first, title: 'First heading is ' + first.role + ', not H1', detail: 'The main title of the document is usually tagged H1.' });
     } },
+  { id: 'headingH1', title: 'Document has a level 1 heading', wcag: ['1.3.1', '2.4.6'], mh: '14', severity: 'error',
+    run(c, add) {
+      if (!c.doc.tagged) return 'skip';
+      if (c.ordered.some((n) => n.role === 'H1')) return;
+      const first = c.ordered.find((n) => headingLevel(n.role) || n.role === 'H');
+      if (!first) add({ title: 'Document has no H1 heading', detail: 'Tag the document’s main title as H1 so screen reader users know what the document is and where it starts.' });
+      else if (first.role === 'H') add({ node: first, title: 'Document has no H1 heading', detail: 'The headings are tagged H, which has no level. Tag the main title as H1 and the other headings H2 to H6.' });
+      else add({ node: first, title: 'Document has no H1 heading', detail: 'The highest heading is lower than H1. Tag the main title, for example “' + clip(first.text || '(no text)', 50) + '”, as H1.' });
+    } },
   { id: 'headingSkip', title: 'Heading levels are not skipped', wcag: ['1.3.1'], mh: '14', severity: 'error',
     run(c, add) {
       if (!c.doc.tagged) return 'skip';
@@ -2141,16 +2150,19 @@ function authorRules(d) {
   if (!d.title.trim()) add('error', 'Document has no title', '2.4.2', null, 'Set a title in document settings.');
   if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(d.lang || '')) add('error', 'Document language is not set', '3.1.1', null, 'Choose a language in document settings.');
   if (!d.blocks.some(hasContent)) add('error', 'Document is empty', '1.3.1', null, 'Add at least one heading, paragraph, list, image or table.');
+  const headings = d.blocks.filter((b) => b.type === 'heading' && b.text.trim());
+  const hasH1 = headings.some((b) => b.level === 1);
+  if (!hasH1 && d.blocks.some(hasContent))
+    add('error', 'Document has no H1 heading', '1.3.1', headings.length ? headings[0].id : null,
+      headings.length ? 'Make the main title a Heading 1 with Type in the properties panel.' : 'Add a Heading 1 for the main title, at the start of the document.');
   let prev = 0, first = true;
   for (const b of d.blocks) {
     if (b.type !== 'heading') continue;
     if (!b.text.trim()) { add('error', 'Heading is empty', '2.4.6', b.id, 'Type the heading text, or delete the block.'); continue; }
-    if (first && b.level !== 1) add('warning', 'First heading is H' + b.level + ', not H1', '1.3.1', b.id, 'The document title is usually the H1.');
+    if (first && hasH1 && b.level !== 1) add('warning', 'First heading is H' + b.level + ', not H1', '1.3.1', b.id, 'The document title is usually the H1.');
     if (prev && b.level > prev + 1) add('error', 'Heading level skipped: H' + prev + ' to H' + b.level, '1.3.1', b.id, 'Change it to H' + (prev + 1) + ' in the properties panel.');
     prev = b.level; first = false;
   }
-  if (!d.blocks.some((b) => b.type === 'heading' && b.text.trim()) && d.blocks.filter(hasContent).length > 3)
-    add('warning', 'Document has no headings', '2.4.6', null, 'Headings let people move around the document. Start with an H1 title.');
   for (const b of d.blocks) {
     if (b.type === 'image') {
       if (!b.data) add('error', 'Image block has no image', '1.1.1', b.id, 'Choose an image file, or delete the block.');
@@ -5250,6 +5262,10 @@ function rtProblems() {
   if (!$('#rtTitle').value.trim()) errs.push({ title: 'The document has no title', focus: 'rtTitle' });
   if (!validLang($('#rtLang').value)) errs.push({ title: 'Choose the document language', focus: 'rtLang' });
   for (const b of T.blocks) if (b.role === 'Figure' && !(b.alt || '').trim()) errs.push({ title: 'Image on page ' + (b.page + 1) + ' needs alternative text', id: b.id });
+  if (!T.blocks.some((b) => b.role === 'H1')) {
+    const h = T.blocks.find((b) => /^H[1-6]$/.test(b.role)) || T.blocks.find((b) => b.role === 'P') || T.blocks.find((b) => b.role !== 'Artifact');
+    errs.push({ title: 'No H1 heading: tag the main title as Heading 1', id: h ? h.id : null });
+  }
   for (const b of T.blocks) if (b.role === 'Table' && !b.reviewed) warns.push({ title: 'Table on page ' + (b.page + 1) + ' not checked yet', id: b.id });
   let prev = 0;
   for (const b of T.blocks) { const m = /^H([1-6])$/.exec(b.role); if (!m) continue; const l = +m[1]; if (prev && l > prev + 1) warns.push({ title: 'Heading level skipped: H' + prev + ' to H' + l, id: b.id }); prev = l; }

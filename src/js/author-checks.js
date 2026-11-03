@@ -5,16 +5,19 @@ function authorRules(d) {
   if (!d.title.trim()) add('error', 'Document has no title', '2.4.2', null, 'Set a title in document settings.');
   if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(d.lang || '')) add('error', 'Document language is not set', '3.1.1', null, 'Choose a language in document settings.');
   if (!d.blocks.some(hasContent)) add('error', 'Document is empty', '1.3.1', null, 'Add at least one heading, paragraph, list, image or table.');
+  const headings = d.blocks.filter((b) => b.type === 'heading' && b.text.trim());
+  const hasH1 = headings.some((b) => b.level === 1);
+  if (!hasH1 && d.blocks.some(hasContent))
+    add('error', 'Document has no H1 heading', '1.3.1', headings.length ? headings[0].id : null,
+      headings.length ? 'Make the main title a Heading 1 with Type in the properties panel.' : 'Add a Heading 1 for the main title, at the start of the document.');
   let prev = 0, first = true;
   for (const b of d.blocks) {
     if (b.type !== 'heading') continue;
     if (!b.text.trim()) { add('error', 'Heading is empty', '2.4.6', b.id, 'Type the heading text, or delete the block.'); continue; }
-    if (first && b.level !== 1) add('warning', 'First heading is H' + b.level + ', not H1', '1.3.1', b.id, 'The document title is usually the H1.');
+    if (first && hasH1 && b.level !== 1) add('warning', 'First heading is H' + b.level + ', not H1', '1.3.1', b.id, 'The document title is usually the H1.');
     if (prev && b.level > prev + 1) add('error', 'Heading level skipped: H' + prev + ' to H' + b.level, '1.3.1', b.id, 'Change it to H' + (prev + 1) + ' in the properties panel.');
     prev = b.level; first = false;
   }
-  if (!d.blocks.some((b) => b.type === 'heading' && b.text.trim()) && d.blocks.filter(hasContent).length > 3)
-    add('warning', 'Document has no headings', '2.4.6', null, 'Headings let people move around the document. Start with an H1 title.');
   for (const b of d.blocks) {
     if (b.type === 'image') {
       if (!b.data) add('error', 'Image block has no image', '1.1.1', b.id, 'Choose an image file, or delete the block.');

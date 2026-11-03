@@ -233,6 +233,7 @@ Checks run as you type. Problems also appear as a badge under the affected block
 
 - Document has no title, or no language
 - Document is empty
+- Document has no H1 heading (every document needs one, usually its main title)
 - Heading is empty, or a heading level is skipped (for example H2 to H4)
 - Image block has no image, or an informative image has no alternative text
 - Table is empty, or has no header cells
@@ -243,7 +244,7 @@ Checks run as you type. Problems also appear as a badge under the affected block
 
 **Warnings** are worth reviewing but don't block export:
 
-- The first heading isn't H1, or a longer document has no headings
+- The first heading isn't H1 (when there is an H1 further on)
 - Alternative text looks like a file name or a placeholder, starts with "image of", or is very long
 - A caption or a header cell is empty
 - Text is smaller than 9 pt
@@ -306,7 +307,7 @@ Select the **Check** tab, or **Open** a PDF. Select **Open sample PDF** to try a
 - **Document:** the document is tagged; the title is in XMP metadata and shown in the title bar; the language is set; all tags are standard or role-mapped.
 - **Content:** all content is tagged or marked as an artifact; no marked content is orphaned.
 - **Images:** they have meaningful alternative text.
-- **Headings:** they exist, start at H1, don't skip levels, and don't mix `H` with `H1`–`H6`.
+- **Headings:** they exist, there is at least one H1, they start at H1, don't skip levels, and don't mix `H` with `H1`–`H6`.
 - **Tables:** they have header cells and a regular structure.
 - **Lists:** they are structured as `L › LI › Lbl/LBody`.
 - **Links:** they are tagged, have a description, and use descriptive link text.
@@ -389,7 +390,7 @@ The original pages are shown with every tag drawn over them, numbered in reading
 - **Combining tags:** select two or more and choose **Combine**, or drag one tag in the list onto the middle of another. Tags on different pages can't be combined yet.
 - **Drag** a tag by its grip in the **Structure** list to change the reading order within its page.
 - **Document:** the title and the language. Both are required.
-- **Before writing:** what still needs doing, and whether the file can claim PDF/UA. It can't when the original's fonts aren't embedded or it has form fields or scanned pages.
+- **Before writing:** what still needs doing (writing is blocked until there is a title, a language, alternative text on every figure and at least one H1 heading), and whether the file can claim PDF/UA. It can't when the original's fonts aren't embedded or it has form fields or scanned pages.
 
 Select **Write tagged PDF**. The file is written, read back and checked, and the result is shown. Select **Download tagged PDF**, or **View its tags** to inspect it in the checking view; **Back to tagging** returns to where you were.
 

@@ -289,6 +289,10 @@ function rtProblems() {
   if (!$('#rtTitle').value.trim()) errs.push({ title: 'The document has no title', focus: 'rtTitle' });
   if (!validLang($('#rtLang').value)) errs.push({ title: 'Choose the document language', focus: 'rtLang' });
   for (const b of T.blocks) if (b.role === 'Figure' && !(b.alt || '').trim()) errs.push({ title: 'Image on page ' + (b.page + 1) + ' needs alternative text', id: b.id });
+  if (!T.blocks.some((b) => b.role === 'H1')) {
+    const h = T.blocks.find((b) => /^H[1-6]$/.test(b.role)) || T.blocks.find((b) => b.role === 'P') || T.blocks.find((b) => b.role !== 'Artifact');
+    errs.push({ title: 'No H1 heading: tag the main title as Heading 1', id: h ? h.id : null });
+  }
   for (const b of T.blocks) if (b.role === 'Table' && !b.reviewed) warns.push({ title: 'Table on page ' + (b.page + 1) + ' not checked yet', id: b.id });
   let prev = 0;
   for (const b of T.blocks) { const m = /^H([1-6])$/.exec(b.role); if (!m) continue; const l = +m[1]; if (prev && l > prev + 1) warns.push({ title: 'Heading level skipped: H' + prev + ' to H' + l, id: b.id }); prev = l; }
