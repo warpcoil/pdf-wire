@@ -7,13 +7,17 @@ A web application for creating PDFs that conform to **WCAG 2.2 AA** and **PDF/UA
 
 Most PDF tools treat accessibility as a clean-up step after the document is finished. This editor works the other way round: the document's structure (headings, lists, tables, images with alternative text) is built as you write. Every export is re-checked, and a PDF is only released when it passes.
 
-> **Status:** test build 11. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
+> **Status:** test build 12. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
 
 The project website, [pdfwire.com](https://pdfwire.com), is a WordPress site. Its theme and pages are in [`wordpress/`](wordpress/README.md).
 
 ## Features
 
-### New in test build 11
+### New in test build 12
+
+- **Fix:** on the website, opening a PDF straight after another had been closed could fail with "the worker is being destroyed", for example when a check after export was followed at once by another document. All documents now share one PDF.js worker that is never shut down.
+
+### Test build 11
 
 - **Nested lists.** Put the cursor at the start of a list item and press **Tab** to move it in a level, or **Shift+Tab** to move it out, up to four levels. Sub-lists number on as 1. › a. › i., or alternate bullets, and each level's marker can be changed. In the PDF, each sub-list is tagged inside its item, so screen readers announce the nesting.
 - **Rebuild keeps nested lists,** working out each item's level from its indent, instead of flattening them.
