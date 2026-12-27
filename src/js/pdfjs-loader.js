@@ -25,8 +25,14 @@ window.pdfjsReady = (async () => {
   // blob URL (on a web server). Opened from disk, Chromium doesn't: then the
   // worker's code is loaded into the page and PDF.js runs it on the main
   // thread, as PDF.js 3 always did here.
+  // One worker serves every document, and each document is given it. PDF.js
+  // only shuts down a worker it made itself, so closing a document never
+  // touches it; otherwise opening a document while the last one was still
+  // closing failed ("the worker is being destroyed").
+  let worker = null;
   if (await moduleWorkersWork(blobUrl)) {
     lib.GlobalWorkerOptions.workerPort = new Worker(blobUrl(VENDOR.pdfjsWorker), { type: 'module' });
+    worker = new lib.PDFWorker({ port: lib.GlobalWorkerOptions.workerPort });
   } else {
     globalThis.pdfjsWorker = await import(blobUrl(VENDOR.pdfjsWorker));
   }
@@ -46,6 +52,7 @@ window.pdfjsReady = (async () => {
     // fontExtraProperties keeps each font's PDF name (e.g. ABCDEF+Inter-Bold)
     // on its object in commonObjs: remediation reads bold and italic from it.
     const opts = { ...src, BinaryDataFactory: EmbeddedData, useWorkerFetch: false, fontExtraProperties: true };
+    if (worker && !worker.destroyed && !opts.worker) opts.worker = worker;
     if (opts.data instanceof Uint8Array) opts.data = opts.data.slice();
     else if (opts.data instanceof ArrayBuffer) opts.data = new Uint8Array(opts.data.slice(0));
     return lib.getDocument(opts);

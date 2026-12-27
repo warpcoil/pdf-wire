@@ -18,6 +18,7 @@ import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createServer } from 'node:http';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const html = resolve(process.argv[2] || join(here, '..', 'index.html'));
@@ -145,6 +146,32 @@ const fontsReady = await (async () => { const b = await chromium.launch(); const
   await p.route(/counter\.warp\.co\.il/, (r) => r.abort()); await p.goto(pathToFileURL(html).href);
   const ok = await p.evaluate(async () => { const want = ['400 14px Inter', '600 14px Inter', '500 12px "JetBrains Mono"']; for (const f of want) await document.fonts.load(f); return want.every((f) => document.fonts.check(f)) && [...document.fonts].filter((f) => f.status === 'loaded').length >= 2; });
   await b.close(); return ok; })();
+// Served from a web server, as on the live site, PDF.js runs in a real worker
+// (opened from disk, Chromium runs it in the page instead). Every document
+// shares that worker: opening one straight after another closes must work.
+const workerCheck = await (async () => {
+  const srv = createServer((q, s) => { s.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); s.end(readFileSync(html)); });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const b = await chromium.launch(); const p = await b.newPage();
+  try {
+    await p.route(/counter\.warp\.co\.il/, (r) => r.abort());
+    await p.goto('http://127.0.0.1:' + srv.address().port + '/');
+    await p.waitForFunction(() => window.__app && window.pdfjsLib, null, { timeout: 30000 });
+    return await p.evaluate(async (d) => {
+      if (!pdfjsLib.GlobalWorkerOptions.workerPort) return 'PDF.js did not start a worker';
+      try {
+        for (let i = 0; i < 3; i++) {
+          const o = await window.__app.buildPdf(d); await window.__app.auditBytes(o.bytes.slice());
+          const pdf = await pdfjsLib.getDocument({ data: o.bytes }).promise;          // straight after the audit closed its copy
+          await pdf.getPage(1); pdf.loadingTask.destroy();
+        }
+        return '';
+      } catch (e) { return e.message.split('\n')[0]; }
+    }, draft);
+  } finally { await b.close(); srv.close(); }
+})();
+if (workerCheck) { console.log('FAIL  shared PDF.js worker: ' + workerCheck); failed++; }
+else console.log('pass  shared PDF.js worker: documents open straight after another closes');
 if (!fontsReady) { console.log('FAIL  the built-in interface fonts did not load'); failed++; }
 if (external.length) { console.log('FAIL  requests to other sites:', [...new Set(external)]); failed++; }
 const families = results.filter((r) => r.errors.length === 0).length;
