@@ -33,6 +33,7 @@ function normalizeDoc(d) {
     if (b.type === 'list' && !b.marker) { b.marker = b.ordered ? 'decimal' : 'disc'; delete b.ordered; }
     if (b.type === 'table') { if (b.size == null) b.size = 10; if (b.headerFill == null) b.headerFill = '#E8EEF4'; if (b.stripes == null) b.stripes = false; if (b.repeatHeader == null) b.repeatHeader = true; }
     if (b.type === 'image') { if (b.widthPct == null) b.widthPct = 100; if (!b.align) b.align = 'left'; }
+    sanitizeLinks(b);
   }
   return d;
 }

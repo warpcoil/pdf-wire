@@ -7,13 +7,19 @@ A web application for creating PDFs that conform to **WCAG 2.2 AA** and **PDF/UA
 
 Most PDF tools treat accessibility as a clean-up step after the document is finished. This editor works the other way round: the document's structure (headings, lists, tables, images with alternative text) is built as you write. Every export is re-checked, and a PDF is only released when it passes.
 
-> **Status:** test build 8. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
+> **Status:** test build 9. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
 
 The project website, [pdfwire.com](https://pdfwire.com), is a WordPress site. Its theme and pages are in [`wordpress/`](wordpress/README.md).
 
 ## Features
 
-### New in test build 8
+### New in test build 9
+
+- **Links.** Select words in a heading, paragraph or list and choose **Link** in the toolbar, or press **Ctrl+K** (**⌘K** on a Mac), then type where it goes: a web address or an email address. Links are underlined in link colour in the PDF, and each one is tagged, with a description, so screen readers announce it. A link that runs across a page break works on both pages.
+- **Rebuild keeps links.** When an existing PDF is rebuilt, its links stay on the same words.
+- **Nothing loaded from other sites.** The interface fonts, Inter and JetBrains Mono, are now built into the page instead of coming from Google Fonts.
+
+### Test build 8
 
 - **One consistent design.** Every mode now shares the same colours, button sizes, headings and toolbar, and each screen has one main action.
 - **View bar.** Page, zoom and what to show now sit in a bar above the pages, in Check and when tagging in place, so the toolbar is only for editing.
@@ -99,7 +105,7 @@ See [docs/REMEDIATION.md](docs/REMEDIATION.md) for how the two methods compare.
 
 The app is a single self-contained file, `index.html`. Open it in a current version of Chrome, Edge, Firefox or Safari. Nothing is uploaded: PDFs are read and written entirely in the browser.
 
-**PDF.js 6.5.438**, which renders and parses PDFs, and **pdf-lib 1.17.1**, which reads and writes files tagged in place, are built into `index.html`, so the app works offline, including opened straight from disk. The only thing it loads from elsewhere is **Inter** and **JetBrains Mono** from Google Fonts, used for the app's own interface and never embedded in exported PDFs; without them it uses system fonts.
+**PDF.js 6.5.438**, which renders and parses PDFs, and **pdf-lib 1.17.1**, which reads and writes files tagged in place, are built into `index.html`, so the app works offline, including opened straight from disk. Its interface fonts, **Inter** and **JetBrains Mono**, are built in too, so it loads nothing from other sites.
 
 The hosted copy also counts page views with [GoatCounter](https://www.goatcounter.com/), which sets no cookies and never sees your documents. Remove its `<script>` tag from `src/index.html` if you host the app yourself.
 
@@ -159,7 +165,8 @@ Copyright notices and the full licence text are shown in the app under **Font li
 
 - **Existing PDFs** can be checked and remediated, but not edited directly. Remediation has its own limits: see [docs/REMEDIATION.md](docs/REMEDIATION.md#7-limitations).
 - **Formatting** such as bold, italic and font applies to a whole block, not to individual words.
-- **No links,** footnotes, form fields or multi-level lists yet.
+- **Links** can be added to headings, paragraphs and lists, but not yet to table cells or captions.
+- **No** footnotes, form fields or multi-level lists yet.
 - **Fonts** cover Latin scripts only. Characters a font can't display are flagged before export.
 - **Images** are converted to JPEG, so transparent areas become white.
 - **Password-protected PDFs** can't be opened.

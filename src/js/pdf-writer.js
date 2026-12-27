@@ -38,21 +38,51 @@ async function deflate(u8) {
 const glyphOf = (font, cp) => font.cmap[cp];
 function canShow(font, s) { const bad = new Set(); for (const ch of String(s || '')) { const cp = ch.codePointAt(0); if (cp >= 32 && glyphOf(font, cp) == null) bad.add(ch); } return bad; }
 function measure(font, s, size) { let w = 0; for (const ch of s) { const g = glyphOf(font, ch.codePointAt(0)) ?? glyphOf(font, 63); w += font.widths[g] || 0; } return w * size / 1000; }
-function wrapText(font, text, size, maxW) {
-  const words = String(text).replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
-  const out = []; let line = '';
-  for (const w of words) {
+const normText = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+/* lines of normalised text, each with the offset it starts at (so links can be found in it) */
+function wrapLines(font, text, size, maxW) {
+  const out = []; let line = '', ls = 0, pos = 0;
+  for (const w of text ? text.split(' ') : []) {
+    const ws = pos; pos += w.length + 1;
+    if (!w) continue;
     const cand = line ? line + ' ' + w : w;
-    if (measure(font, cand, size) <= maxW) { line = cand; continue; }
-    if (line) out.push(line);
-    if (measure(font, w, size) <= maxW) { line = w; continue; }
-    let part = '';
-    for (const ch of w) { if (part && measure(font, part + ch, size) > maxW) { out.push(part); part = ch; } else part += ch; }
-    line = part;
+    if (measure(font, cand, size) <= maxW) { if (!line) ls = ws; line = cand; continue; }
+    if (line) out.push({ s: line, start: ls });
+    if (measure(font, w, size) <= maxW) { line = w; ls = ws; continue; }
+    let part = '', ps = ws, k = ws;
+    for (const ch of w) { if (part && measure(font, part + ch, size) > maxW) { out.push({ s: part, start: ps }); part = ch; ps = k; } else part += ch; k += ch.length; }
+    line = part; ls = ps;
   }
-  if (line) out.push(line);
+  if (line) out.push({ s: line, start: ls });
   return out;
 }
+const wrapText = (font, text, size, maxW) => wrapLines(font, normText(text), size, maxW).map((l) => l.s);
+
+/* Links are anchored to their words: { text, url, n }, the n-th occurrence of
+   text in the block (counted across all items of a list). Returns, for each
+   text, its link runs in order, and the links whose words weren't found. */
+function occurrences(texts, needle, f) {
+  let k = 0;
+  for (let i = 0; i < texts.length; i++) {
+    let from = 0, at;
+    while ((at = texts[i].indexOf(needle, from)) >= 0) { if (f(i, at, k)) return; k++; from = at + 1; }
+  }
+}
+function resolveLinks(texts, links, norm) {
+  const runs = texts.map(() => []), missing = [];
+  for (const L of links || []) {
+    const needle = norm ? normText(L.text) : String(L.text || '');
+    let hit = null;
+    if (needle) occurrences(texts, needle, (i, at, k) => { if (k === (L.n || 0)) { hit = { i, at }; return true; } return false; });
+    const r = hit && { start: hit.at, end: hit.at + needle.length, url: L.url, link: L };
+    if (!r || runs[hit.i].some((o) => r.start < o.end && o.start < r.end)) { missing.push(L); continue; }
+    runs[hit.i].push(r);
+  }
+  runs.forEach((rs) => rs.sort((a, b) => a.start - b.start));
+  return { runs, missing };
+}
+const LINK_HEX = '#1A4DB3';
+const asciiUri = (u) => String(u).replace(/[^\x21-\x7E]/g, (c) => encodeURIComponent(c));
 function resolveStyle(b, d) {
   const s = b.style || {}, isH = b.type === 'heading';
   const size = s.size || (isH ? HSIZE[b.level] || 13 : 11);
@@ -80,7 +110,7 @@ async function buildPdf(d, opts) {
   const ML = 64, MR = 64, MT = 72, MB = 72, W = PW - ML - MR;
   const GREY = '#4A5160', RULE = '#1A1A1F', SOFT = '#BFC4CC';
   const used = new Map(), resNames = new Map();
-  const rects = [], images = [], outline = [];
+  const rects = [], images = [], outline = [], annots = [];
   const pages = []; let fi = -1, pg, y;
   const root = { S: 'Document', kids: [], parent: null };
 
@@ -109,20 +139,56 @@ async function buildPdf(d, opts) {
   }
   const rect = (b, page, x0, y0, x1, y1, kind, extra) => rects.push(Object.assign({ blockId: b.id, page: page.index, x0, y0, x1, y1, kind }, extra || {}));
 
-  function flowText(b, elem, tag, lns, st, x0, width) {
+  // lns: strings, or { s, start } from wrapLines when runs (links) are given
+  function flowText(b, elem, tag, lns, st, x0, width, runs) {
     const fk = fontKey(st.font, st.bold, st.italic), f = FONTS[fk], lead = st.size * st.lh;
+    const linkEls = new Map();
+    const segsOf = (ln) => {
+      if (typeof ln === 'string') return [{ t: ln, run: null }];
+      const a = ln.start, z = a + ln.s.length, out = []; let p = a;
+      for (const r of runs || []) {
+        if (r.end <= a || r.start >= z) continue;
+        const s0 = Math.max(a, r.start), e0 = Math.min(z, r.end);
+        if (s0 > p) out.push({ t: ln.s.slice(p - a, s0 - a), run: null });
+        out.push({ t: ln.s.slice(s0 - a, e0 - a), run: r }); p = e0;
+      }
+      if (p < z) out.push({ t: ln.s.slice(p - a), run: null });
+      return out;
+    };
     let i = 0;
     while (i < lns.length) {
       if (y - lead < MB) newPage();
-      const id = mark(elem); let ops = '/' + tag + ' <</MCID ' + id + '>> BDC\n'; const top = y;
+      let ops = '', under = '', owner = null; const top = y;
+      const own = (o) => { if (o === owner) return; if (owner) ops += 'EMC\n'; ops += '/' + (o === elem ? tag : 'Link') + ' <</MCID ' + mark(o) + '>> BDC\n'; owner = o; };
       let minx = Infinity, maxx = -Infinity;
       while (i < lns.length && y - lead >= MB - 0.01) {
-        const lw = measure(f, lns[i], st.size), dx = st.align === 'center' ? (width - lw) / 2 : st.align === 'right' ? width - lw : 0;
-        ops += show(fk, st.size, x0 + dx, y - lead * 0.78, lns[i], st.color);
+        const segs = segsOf(lns[i]), s = segs.map((g) => g.t).join('');
+        const lw = measure(f, s, st.size), dx = st.align === 'center' ? (width - lw) / 2 : st.align === 'right' ? width - lw : 0;
+        const base = y - lead * 0.78;
+        let x = x0 + dx;
+        for (const g of segs) {
+          const w = measure(f, g.t, st.size);
+          if (g.run) {
+            let le = linkEls.get(g.run.link);
+            if (!le) { le = addEl('Link', elem); linkEls.set(g.run.link, le); }
+            own(le);
+            ops += show(fk, st.size, x, base, g.t, LINK_HEX);
+            const ul = base - st.size * 0.13;
+            under += fnum(Math.max(0.5, st.size * 0.06)) + ' w ' + fnum(x) + ' ' + fnum(ul) + ' m ' + fnum(x + w) + ' ' + fnum(ul) + ' l S\n';
+            let an = annots.find((a) => a.el === le && a.page === pg);
+            if (!an) { an = { el: le, page: pg, url: g.run.url, contents: normText(g.run.link.text), quads: [] }; annots.push(an); }
+            an.quads.push([x, base - st.size * 0.24, x + w, base + st.size * 0.9]);
+          } else {
+            own(elem);
+            ops += show(fk, st.size, x, base, g.t, st.color);
+          }
+          x += w;
+        }
         minx = Math.min(minx, x0 + dx); maxx = Math.max(maxx, x0 + dx + lw);
         y -= lead; i++;
       }
       emit(ops + 'EMC\n');
+      if (under) artifact('q ' + rgbOp(LINK_HEX) + ' RG\n' + under + 'Q\n', 'Layout');
       rect(b, pg, minx, y, maxx, top, 'text', { color: st.color, size: st.size, bold: st.bold });
     }
   }
@@ -142,20 +208,22 @@ async function buildPdf(d, opts) {
 
   for (const b of d.blocks) {
     if (b.type === 'heading' || b.type === 'paragraph') {
-      const t = (b.text || '').trim(); if (!t) continue;
+      const t = normText(b.text); if (!t) continue;
       const st = resolveStyle(b, d), tag = b.type === 'heading' ? 'H' + b.level : 'P';
       const e = addEl(tag, root);
       const f = FONTS[fontKey(st.font, st.bold, st.italic)], lead = st.size * st.lh;
-      const lns = wrapText(f, t, st.size, W);
+      const lns = wrapLines(f, t, st.size, W);
+      const runs = resolveLinks([t], b.links, true).runs[0];
       if (b.type === 'heading') {
         if (!atTop()) y -= st.size * 0.75;
         if (y - lead * lns.length - 32 < MB && !atTop()) newPage();
         outline.push({ level: b.level, title: t, page: pg, y: y + 4 });
       }
-      flowText(b, e, tag, lns, st, ML, W);
+      flowText(b, e, tag, lns, st, ML, W, runs);
       y -= b.type === 'heading' ? Math.max(4, st.size * 0.4) : Math.max(6, st.size * 0.9);
     } else if (b.type === 'list') {
-      const items = b.items.map((s) => s.trim()).filter(Boolean); if (!items.length) continue;
+      const items = b.items.map(normText).filter(Boolean); if (!items.length) continue;
+      const itemRuns = resolveLinks(items, b.links, true).runs;
       const st = resolveStyle(b, d), fk = fontKey(st.font, st.bold, st.italic), f = FONTS[fk], lead = st.size * st.lh;
       const marker = b.marker || 'disc', numbering = (MARKERS.find((m) => m[0] === marker) || MARKERS[0])[2];
       const L = addEl('L', root, { attrs: '/A << /O /List /ListNumbering /' + numbering + ' >>' });
@@ -165,7 +233,7 @@ async function buildPdf(d, opts) {
         const LI = addEl('LI', L), Lbl = addEl('Lbl', LI), LB = addEl('LBody', LI);
         const id = mark(Lbl);
         emit('/Lbl <</MCID ' + id + '>> BDC\n' + show(fk, st.size, ML + 2, y - lead * 0.78, listLabel(marker, k), st.color) + 'EMC\n');
-        flowText(b, LB, 'LBody', wrapText(f, it, st.size, W - IND), Object.assign({}, st, { align: 'left' }), ML + IND, W - IND);
+        flowText(b, LB, 'LBody', wrapLines(f, it, st.size, W - IND), Object.assign({}, st, { align: 'left' }), ML + IND, W - IND, itemRuns[k]);
         y -= st.size * 0.25;
       });
       y -= st.size * 0.7;
@@ -247,6 +315,7 @@ async function buildPdf(d, opts) {
   for (const k of used.keys()) fontNums.set(k, { t0: alloc(), cid: alloc(), fd: alloc(), ff: alloc(), tu: alloc() });
   const imgNums = images.map(() => alloc());
   const pageNums = pages.map(() => ({ page: alloc(), content: alloc() }));
+  annots.forEach((a, k) => { a.num = alloc(); a.key = pages.length + k; a.el.kids.push({ objr: a }); });
   const walk = (e) => { e.num = alloc(); e.kids.forEach((k) => { if (k.S) walk(k); }); };
   walk(root);
 
@@ -273,7 +342,8 @@ async function buildPdf(d, opts) {
   }
   const serEl = (e) => {
     const parentRef = e.parent ? e.parent.num + ' 0 R' : STR + ' 0 R';
-    const kids = e.kids.map((k) => (k.S ? k.num + ' 0 R' : (k.page === e.pg ? String(k.mcid) : '<< /Type /MCR /Pg ' + pageNums[k.page.index].page + ' 0 R /MCID ' + k.mcid + ' >>'))).join(' ');
+    const kids = e.kids.map((k) => (k.S ? k.num + ' 0 R' : k.objr ? '<< /Type /OBJR /Obj ' + k.objr.num + ' 0 R /Pg ' + pageNums[k.objr.page.index].page + ' 0 R >>'
+      : (k.page === e.pg ? String(k.mcid) : '<< /Type /MCR /Pg ' + pageNums[k.page.index].page + ' 0 R /MCID ' + k.mcid + ' >>'))).join(' ');
     let s = '<< /Type /StructElem /S /' + e.S + ' /P ' + parentRef;
     if (e.pg) s += ' /Pg ' + pageNums[e.pg.index].page + ' 0 R';
     s += ' /K [' + kids + ']';
@@ -283,8 +353,15 @@ async function buildPdf(d, opts) {
     e.kids.forEach((k) => { if (k.S) serEl(k); });
   };
   serEl(root);
-  put(STR, '<< /Type /StructTreeRoot /K [' + root.num + ' 0 R] /ParentTree ' + PT + ' 0 R /ParentTreeNextKey ' + pages.length + ' >>');
-  put(PT, '<< /Nums [' + pages.map((p, i) => i + ' [' + p.parents.map((e) => e.num + ' 0 R').join(' ') + ']').join(' ') + '] >>');
+  put(STR, '<< /Type /StructTreeRoot /K [' + root.num + ' 0 R] /ParentTree ' + PT + ' 0 R /ParentTreeNextKey ' + (pages.length + annots.length) + ' >>');
+  put(PT, '<< /Nums [' + pages.map((p, i) => i + ' [' + p.parents.map((e) => e.num + ' 0 R').join(' ') + ']').join(' ') +
+    annots.map((a) => ' ' + a.key + ' ' + a.el.num + ' 0 R').join('') + '] >>');
+  for (const a of annots) {
+    const q = a.quads, r = [Math.min(...q.map((v) => v[0])), Math.min(...q.map((v) => v[1])), Math.max(...q.map((v) => v[2])), Math.max(...q.map((v) => v[3]))];
+    put(a.num, '<< /Type /Annot /Subtype /Link /Rect [' + r.map(fnum).join(' ') + '] /QuadPoints [' + q.map(([x0, y0, x1, y1]) => [x0, y1, x1, y1, x0, y0, x1, y0].map(fnum).join(' ')).join(' ') + ']' +
+      ' /Border [0 0 0] /F 4 /P ' + pageNums[a.page.index].page + ' 0 R /StructParent ' + a.key + ' /Contents ' + pdfText(a.contents) +
+      ' /A << /Type /Action /S /URI /URI ' + pdfLiteral(asciiUri(a.url)) + ' >> >>');
+  }
 
   const keyList = Object.keys(FONTS);
   for (const [k, n] of fontNums) {
@@ -316,13 +393,15 @@ async function buildPdf(d, opts) {
     const raw = latin1(ops), z = await deflate(raw);
     put(n.content, stream('', z || raw, !!z));
     const xo = p.xobjs.length ? ' /XObject << ' + p.xobjs.map((nm) => '/' + nm + ' ' + imgNums[+nm.slice(2)] + ' 0 R').join(' ') + ' >>' : '';
-    put(n.page, '<< /Type /Page /Parent ' + PAGES + ' 0 R /MediaBox [0 0 ' + fnum(PW) + ' ' + fnum(PH) + '] /Resources << /Font << ' + fontRes + ' >>' + xo + ' >> /Contents ' + n.content + ' 0 R /StructParents ' + i + ' /Tabs /S >>');
+    const pa = annots.filter((a) => a.page === p);
+    put(n.page, '<< /Type /Page /Parent ' + PAGES + ' 0 R /MediaBox [0 0 ' + fnum(PW) + ' ' + fnum(PH) + '] /Resources << /Font << ' + fontRes + ' >>' + xo + ' >> /Contents ' + n.content + ' 0 R /StructParents ' + i + ' /Tabs /S' +
+      (pa.length ? ' /Annots [' + pa.map((a) => a.num + ' 0 R').join(' ') + ']' : '') + ' >>');
   }
   put(PAGES, '<< /Type /Pages /Kids [' + pageNums.map((n) => n.page + ' 0 R').join(' ') + '] /Count ' + pages.length + ' >>');
 
   const iso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   const pdfDate = 'D:' + iso.replace(/[-:T]/g, '').replace('Z', '') + 'Z';
-  const producer = 'PDF Wire (test build 8)';
+  const producer = 'PDF Wire (test build 9)';
   const xmp = '<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/">\n<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n' +
     '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:pdfuaid="http://www.aiim.org/pdfua/ns/id/">\n' +
     '<dc:format>application/pdf</dc:format>\n<dc:title><rdf:Alt><rdf:li xml:lang="x-default">' + xmlEsc(d.title) + '</rdf:li></rdf:Alt></dc:title>\n' +
@@ -353,6 +432,6 @@ async function buildPdf(d, opts) {
   push(latin1(x));
   const out = new Uint8Array(off);
   let p = 0; for (const c of chunks) { out.set(c, p); p += c.length; }
-  return { bytes: out, pages: N, rects, PW, PH };
+  return { bytes: out, pages: N, rects, PW, PH, links: annots.length };
 }
 

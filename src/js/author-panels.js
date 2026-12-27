@@ -186,6 +186,7 @@ function renderProps() {
     host.append(tableTools(b));
   }
   if (b.type === 'pagebreak') host.append(el('p', { class: 'small muted', style: 'margin:10px 0 0' }, 'The next block starts on a new page. Page breaks are layout only and aren’t announced.'));
+  if (LINKABLE(b)) host.append(linkSection(b));
   if (TEXTY(b)) host.append(styleSection(b));
   const jt = joinTools(b); if (jt) host.append(jt);
   host.append(el('div', { class: 'blockacts' },

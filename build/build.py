@@ -17,7 +17,11 @@ Commands (run from the repository root):
   python build/build.py check               verify index.html: up to date
                                             with src/, fonts, licences
   python build/build.py fonts               download, instance and subset the
-                                            fonts into src/generated/
+                                            fonts into src/generated/ (the PDF
+                                            fonts, then the interface fonts)
+  python build/build.py ui-fonts            only the interface fonts (Inter,
+                                            JetBrains Mono) as WOFF2, into
+                                            src/generated/ui-fonts.css
   python build/build.py all                 fonts + compile + check
   python build/build.py build-number        print the test build number
   python build/build.py vendor              download PDF.js and pdf-lib from npm
@@ -52,6 +56,7 @@ TEMPLATE = SRC / "index.html"
 GENERATED = SRC / "generated"
 FONTDATA_JSON = GENERATED / "fontdata.json"
 FONTMETA_JSON = GENERATED / "fontmeta.json"
+UI_FONTS_CSS = GENERATED / "ui-fonts.css"
 INDEX = ROOT / "index.html"
 OFL_TXT = ROOT / "OFL.txt"
 FONT_LICENSES = ROOT / "FONT-LICENSES.md"
@@ -356,6 +361,90 @@ def cmd_fonts(args) -> None:
     log(f"wrote {FONTDATA_JSON.relative_to(ROOT)} and {FONTMETA_JSON.relative_to(ROOT)}")
 
 
+def build_ui_face(job: dict) -> dict:
+    """One interface font: a WOFF2 with the wght range the CSS uses."""
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
+    from fontTools import subset
+
+    lo, hi = job["wght"]
+    font = TTFont(job["src"])
+    # subset the full font first, then narrow its axes
+    opts = subset.Options()
+    opts.layout_features = ["*"]       # kerning, ligatures, tabular figures
+    opts.hinting = False
+    opts.name_IDs = ["*"]
+    opts.name_languages = [0x409]
+    opts.notdef_outline = True
+    opts.glyph_names = False
+    sub = subset.Subsetter(opts)
+    sub.populate(unicodes=job["unicodes"])
+    sub.subset(font)
+    if "fvar" in font:
+        loc = {}
+        for axis in font["fvar"].axes:
+            if axis.axisTag == "wght":
+                if not (axis.minValue <= lo and hi <= axis.maxValue):
+                    raise ValueError(f"{job['family']}: wght {lo}-{hi} outside {axis.minValue}-{axis.maxValue}")
+                loc["wght"] = lo if lo == hi else (lo, hi)
+            else:
+                loc[axis.axisTag] = axis.defaultValue
+        font = instancer.instantiateVariableFont(font, loc, inplace=False)
+    elif lo != hi:
+        raise ValueError(f"{job['family']}: a static font can't cover wght {lo}-{hi}")
+    font.recalcTimestamp = False
+    buf = io.BytesIO()
+    font.flavor = "woff2"
+    font.save(buf)
+    data = buf.getvalue()
+    return {"family": job["family"], "wght": [lo, hi], "bytes": len(data),
+            "b64": base64.b64encode(data).decode("ascii")}
+
+
+def cmd_ui_fonts(args) -> None:
+    cfg = load_config()
+    ui = cfg["uiFonts"]
+    ref = getattr(args, "ref", None) or cfg.get("googleFontsRef", "main")
+    unicodes = parse_unicodes(ui["unicodes"])
+    jobs = []
+    for face in ui["faces"]:
+        dl = download_family({"gf": face["gf"], "name": face["family"]}, ref, getattr(args, "refresh", False))
+        jobs.append({"family": face["family"], "wght": face["wght"], "src": dl["paths"]["normal"], "unicodes": unicodes})
+    out = ["/* Interface fonts, built into the page so PDF Wire loads nothing from",
+           "   other sites. Written by build/build.py ui-fonts from build/fonts.json",
+           "   (uiFonts); SIL Open Font License 1.1, see FONT-LICENSES.md. */"]
+    for job in jobs:
+        r = build_ui_face(job)
+        lo, hi = r["wght"]
+        log(f"  {r['family']:15} wght {lo}-{hi}  {r['bytes']:7} bytes woff2")
+        out.append("@font-face{font-family:'%s';font-style:normal;font-weight:%s;font-display:swap;"
+                   "src:url(data:font/woff2;base64,%s) format('woff2')}"
+                   % (r["family"], lo if lo == hi else f"{lo} {hi}", r["b64"]))
+    write_text(UI_FONTS_CSS, "\n".join(out) + "\n")
+    log(f"wrote {UI_FONTS_CSS.relative_to(ROOT)}")
+
+
+def ui_font_problems(html: str) -> list[str]:
+    """The page loads no fonts from elsewhere, and every embedded face reads."""
+    from fontTools.ttLib import TTFont
+    errors = []
+    for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
+        if host in html:
+            errors.append(f"index.html still refers to {host}")
+    faces = re.findall(r"@font-face\{font-family:'([^']+)';[^}]*?url\(data:font/woff2;base64,([A-Za-z0-9+/=]+)\)", html)
+    want = {f["family"] for f in load_config()["uiFonts"]["faces"]}
+    if {f for f, _ in faces} != want:
+        errors.append(f"interface fonts in index.html are {sorted({f for f, _ in faces})}, fonts.json asks for {sorted(want)}")
+    for fam, b64 in faces:
+        try:
+            names = TTFont(io.BytesIO(base64.b64decode(b64)))["name"]
+            if names.getDebugName(1) != fam:
+                errors.append(f"interface font '{fam}' is named '{names.getDebugName(1)}'")
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"interface font '{fam}' doesn't load: {e}")
+    return errors
+
+
 # --------------------------------------------------------------------------
 # compile
 # --------------------------------------------------------------------------
@@ -576,6 +665,7 @@ def cmd_check(args) -> None:
     fontmeta = json.loads(html[s:e])
     wanted = set(parse_unicodes(cfg["unicodes"]))
     errors, warnings = [], []
+    errors += ui_font_problems(html)
     gaps: dict[str, set[int]] = {}
 
     if TEMPLATE.exists():
@@ -662,6 +752,9 @@ def cmd_check(args) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("ui-fonts", help="build only the interface fonts into src/generated/ui-fonts.css")
+    p.add_argument("--ref", help="google/fonts branch, tag or commit (default: googleFontsRef in fonts.json)")
+    p.add_argument("--refresh", action="store_true", help="download again even if cached")
     for name in ("fonts", "all"):
         p = sub.add_parser(name, help="download and subset fonts" + (", then compile and check" if name == "all" else ""))
         p.add_argument("--ref", help="google/fonts branch, tag or commit (default: googleFontsRef in fonts.json)")
@@ -684,6 +777,11 @@ def main() -> None:
         return
     if args.cmd in ("fonts", "all"):
         cmd_fonts(args)
+        if not args.only:
+            cmd_ui_fonts(args)
+    if args.cmd == "ui-fonts":
+        cmd_ui_fonts(args)
+        return
     if args.cmd in ("compile", "all"):
         cmd_compile(args)
     if args.cmd in ("check", "all"):

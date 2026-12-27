@@ -33,6 +33,7 @@ src/
 │   ├── audit-report.js     HTML accessibility report
 │   ├── pdf-writer.js       Layout and tagged PDF/UA-1 writer (buildPdf)
 │   ├── author-model.js     Authoring model; loading fonts for on-screen display
+│   ├── author-links.js     Links: anchored to their words, editing, panel, checks
 │   ├── author-checks.js    Live authoring checks
 │   ├── author-write-view.js  Document lifecycle and the Write view
 │   ├── author-pages-view.js  Pages view (real page preview)
@@ -50,7 +51,8 @@ src/
 │   └── wiring.js           Event listeners and start-up
 └── generated/
     ├── fontdata.json       Subsetted fonts and metrics (written by `fonts`)
-    └── fontmeta.json       Font picker and licence data (written by `fonts`)
+    ├── fontmeta.json       Font picker and licence data (written by `fonts`)
+    └── ui-fonts.css        Interface fonts as WOFF2 (written by `fonts` or `ui-fonts`)
 ```
 
 The WordPress theme and pages for the website are in `wordpress/`, outside `src/`. They have their own build script, `wordpress/build-theme.py`, which copies the compiled `index.html` into the theme. See [wordpress/README.md](../wordpress/README.md).
@@ -137,7 +139,8 @@ Run from the repository root.
 | --- | --- |
 | `python build/build.py compile` | Builds `index.html` from `src/`. Add `--watch` to rebuild on every save, or `--out <file>` to write somewhere else. Output always uses LF line endings, whatever the sources use. |
 | `python build/build.py check` | Checks `index.html`: that it matches `src/`, and that the fonts and licence data are valid. Exits with status 1 on any error. |
-| `python build/build.py fonts` | Downloads, instances and subsets the fonts. Writes `src/generated/fontdata.json` and `src/generated/fontmeta.json`. Takes about a minute. Doesn't touch `index.html`; run `compile` afterwards. |
+| `python build/build.py fonts` | Downloads, instances and subsets the fonts. Writes `src/generated/fontdata.json` and `src/generated/fontmeta.json`, then the interface fonts (below). Takes about a minute. Doesn't touch `index.html`; run `compile` afterwards. |
+| `python build/build.py ui-fonts` | Only the interface fonts: Inter (weights 400 to 600, variable) and JetBrains Mono (500) as WOFF2, from `uiFonts` in `fonts.json`, into `src/generated/ui-fonts.css`. Needs `brotli`. |
 | `python build/build.py all` | `fonts`, then `compile`, then `check`. |
 | `python build/build.py build-number` | Prints the test build number. Fails if the places that show it (step 4 of [Before a release](#before-a-release)) don't all agree; `check` reports that too. |
 | `python build/build.py vendor` | Downloads the PDF.js and pdf-lib versions named in `vendor/vendor.json` from npm, checks each package against npm's published SHA-512, copies the listed files into `vendor/` and records their SHA-256. Run `compile` afterwards. |
@@ -233,7 +236,7 @@ Notes list the requested characters each family lacks, so a font update that los
 
 ## Smoke test
 
-`build/smoke-test.mjs` opens `index.html` in headless Chromium and exports `examples/riverside-visitor-guide.pwj` once in every font family, with bold and italic blocks so all 80 fonts are used. Each PDF goes through the same release-gate audit as a real export. The test fails if any export throws or the audit finds an error.
+`build/smoke-test.mjs` opens `index.html` in headless Chromium and exports `examples/riverside-visitor-guide.pwj` once in every font family, with bold and italic blocks so all 80 fonts are used. Each PDF goes through the same release-gate audit as a real export. It also exports the example's links and a link that crosses a page break, and checks each has its link annotations. The test fails if any export throws, the audit finds an error, a link annotation is missing, the built-in interface fonts don't load, or the page requests anything from another site (other than the visit counter).
 
 ```
 cd build
@@ -242,7 +245,7 @@ npx playwright install chromium
 npm test
 ```
 
-Each export is written to `build/.cache/exports/`. PDF.js is built into `index.html`, so the test runs offline. It blocks the analytics counter and Google Fonts, so runs aren't counted as visits.
+Each export is written to `build/.cache/exports/`. PDF.js is built into `index.html`, so the test runs offline. It blocks the analytics counter, so runs aren't counted as visits.
 
 ## Remediation tests
 
@@ -308,7 +311,8 @@ To update either library, change its `version` in `vendor/vendor.json`, run `pyt
 
 ## Runtime dependencies
 
-Two resources are not built into `index.html`, and both are optional:
+One resource is not built into `index.html`, and it is optional:
 
-- **Inter** and **JetBrains Mono** (interface only) from Google Fonts. Without them the interface uses system fonts.
 - The GoatCounter page-view counter, on the hosted copy only.
+
+The interface fonts, **Inter** and **JetBrains Mono**, are built in (`src/generated/ui-fonts.css`). The smoke test fails if the page requests anything from another site.
