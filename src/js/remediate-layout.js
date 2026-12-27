@@ -571,7 +571,7 @@ function groupBlocks(lines, P, bodySize, dots) {
     }
     if (mk) {
       if (para) { out.push(finishPara(para, P)); para = null; }
-      if (list && list.cls !== mk.cls) { out.push(finishList(list, P)); list = null; }
+      if (list && list.cls !== mk.cls && !(line.x0 > list.x0 + line.size)) { out.push(finishList(list, P)); list = null; }   // a sub-list may use other markers
       if (!list) list = { cls: mk.cls, marker: mk.marker, items: [], x0: line.x0 };
       line.mk = mk;
       list.items.push({ lines: [line], textX: line.textX || line.x0 + 2 * line.size });
@@ -630,15 +630,27 @@ function finishList(list, P) {
     const text = joinLines([{ text: first.mk.rest }, ...it.lines.slice(1)]);
     return { text, items: ids, lblItems: lbl, lblPaths: first.markerPaths ? first.markerPaths.map((d) => d.mcid) : [], rect: rectOf(it.lines.map((l) => [l.x0, l.y - l.size * 0.25, l.x1, l.y + l.size * 0.8])) };
   });
-  let marker = list.marker;
-  if (list.cls === 'ordered') {          // i. ii. iii. are Roman numerals; i. j. k. are letters
-    const toks = list.items.map((it) => it.lines[0].mk.token);
-    if (toks.every((t) => /^[ivxlc]+$/.test(t)) && toks.length > 1 && toks[1] === 'ii') marker = 'lower-roman';
-    else if (toks.every((t) => /^[IVXLC]+$/.test(t)) && toks.length > 1 && toks[1] === 'II') marker = 'upper-roman';
-    else if (marker === 'lower-roman' && toks.some((t) => t.length === 1)) marker = 'lower-alpha';
-    else if (marker === 'upper-roman' && toks.some((t) => t.length === 1)) marker = 'upper-alpha';
+  // depth from indent: a clearly deeper start opens a level; coming back out finds the level that starts there
+  const size = median(list.items.map((it) => it.lines[0].size)), levels = [], starts = [];
+  for (const it of list.items) {
+    const x = it.lines[0].x0;
+    while (starts.length && x < starts[starts.length - 1] - 0.75 * size) starts.pop();
+    if (!starts.length || x > starts[starts.length - 1] + 0.75 * size) starts.push(x);
+    levels.push(Math.min(3, starts.length - 1));
   }
-  return { kind: 'list', page: P.index, marker, items, nested: !!list.nested, rect: rectOf(items.map((i) => i.rect)),
+  const markerOf = (its) => {            // i. ii. iii. are Roman numerals; i. j. k. are letters
+    let m = its[0].lines[0].mk.marker;
+    if (its[0].lines[0].mk.cls !== 'ordered') return m;
+    const toks = its.map((it) => it.lines[0].mk.token);
+    if (toks.every((t) => /^[ivxlc]+$/.test(t)) && toks.length > 1 && toks[1] === 'ii') m = 'lower-roman';
+    else if (toks.every((t) => /^[IVXLC]+$/.test(t)) && toks.length > 1 && toks[1] === 'II') m = 'upper-roman';
+    else if (m === 'lower-roman' && toks.some((t) => t.length === 1)) m = 'lower-alpha';
+    else if (m === 'upper-roman' && toks.some((t) => t.length === 1)) m = 'upper-alpha';
+    return m;
+  };
+  const markers = [0, 1, 2, 3].map((lv) => { const its = list.items.filter((_, k) => levels[k] === lv); return its.length ? markerOf(its) : null; });
+  const marker = markers[0] || list.marker;
+  return { kind: 'list', page: P.index, marker, markers, levels, items, nested: levels.some(Boolean), rect: rectOf(items.map((i) => i.rect)),
     size: median(list.items.flatMap((it) => it.lines.map((l) => l.size))), bold: false, italic: false };
 }
 

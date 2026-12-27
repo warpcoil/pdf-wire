@@ -81,7 +81,7 @@ Then you check what the analysis couldn't be sure of:
 | Heading levels | Worked out from size, so a large pull quote can become a heading |
 | Title and language | The language is a guess if the original didn't say |
 | Layout warnings | Columns, sidebars, rotated text, text over images, many shapes, form fields, possible undetected tables, scanned pages |
-| Lists | Nested lists are flattened in Rebuild |
+| Lists | Levels of nested lists are worked out from indentation; check them |
 | Links | Rebuild keeps them on the same words; check each address |
 
 In **Rebuild**, the review is a checklist in the left panel. Unchecked items show as warnings in **Checks before export**, and any image without alternative text is an error that blocks export. **Compare with original** shows the source page with the selected block outlined.
@@ -143,16 +143,19 @@ The page content is only ever wrapped, never changed. The tests confirm this by 
 **Rebuild**
 
 - The original's look is not kept.
-- Links inside images become plain text. Nested lists are flattened. Footnotes become ordinary paragraphs where they sit.
+- Links inside images become plain text. Nested lists keep their levels, up to four; deeper items come up to the fourth. Footnotes become ordinary paragraphs where they sit.
+
 - Fonts cover Latin scripts only; other characters are flagged before export.
 
 **Tag in place**
+
+- Nested lists are tagged as one flat list.
 
 - **Content problems can't be fixed:** contrast, small text, text that is really a picture, link text such as "click here", reflow.
 - **PDF/UA is only claimed** when every font is embedded and there are no form fields or scanned pages. Otherwise the file is still tagged, but says nothing about PDF/UA.
 - **Cells can't be split.** If one text operator drew two cells, both go into one cell. Merging is possible.
 - **Encrypted files** can't be tagged. Remove the protection first, or rebuild.
-- **Work isn't saved.** Finish in one sitting.
+- **One tagging is kept in the browser.** Starting another replaces it; save a draft first to keep both.
 - **Structure across pages:** a paragraph or table that continues onto the next page is tagged as two.
 - Language of individual passages, abbreviations, formulas and notes aren't tagged.
 
@@ -195,5 +198,4 @@ Quality of the analysis is the part most worth testing with your own documents. 
 
 - OCR for scanned pages
 - splitting a text operator between table cells in tag in place
-- nested lists
 - a footnote and sidebar detector, to move them after the text they belong to

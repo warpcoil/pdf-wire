@@ -104,9 +104,11 @@ function doCombine(ids, key) {
   const anchors = carryAnchors(bs);
   if (key === 'list') {
     first.marker = first.type === 'list' ? first.marker : (bs.find((b) => b.type === 'list') || {}).marker || 'disc';
+    const lv = bs.flatMap((b) => (b.type === 'list' ? levelsOf(b).filter((_, k) => b.items[k].trim()) : b.text.trim() ? [0] : []));
     first.type = 'list'; first.items = out; delete first.text; delete first.level;
+    setLevels(first, lv);
   } else {
-    if (first.type === 'list') { delete first.items; delete first.marker; }
+    if (first.type === 'list') { delete first.items; delete first.marker; delete first.levels; delete first.markers; }
     first.text = out;
     if (key === 'p') { first.type = 'paragraph'; delete first.level; } else { first.type = 'heading'; first.level = +key.slice(1); }
   }

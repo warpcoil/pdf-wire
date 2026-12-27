@@ -33,10 +33,22 @@ function normalizeDoc(d) {
     if (b.type === 'list' && !b.marker) { b.marker = b.ordered ? 'decimal' : 'disc'; delete b.ordered; }
     if (b.type === 'table') { if (b.size == null) b.size = 10; if (b.headerFill == null) b.headerFill = '#E8EEF4'; if (b.stripes == null) b.stripes = false; if (b.repeatHeader == null) b.repeatHeader = true; }
     if (b.type === 'image') { if (b.widthPct == null) b.widthPct = 100; if (!b.align) b.align = 'left'; }
+    if (b.type === 'list') setLevels(b, itemLevels(b));
+    else { delete b.levels; delete b.markers; }
     sanitizeLinks(b);
   }
   return d;
 }
+/* store item depths, made valid; a flat list has none. Sub-list markers are kept only for levels in use. */
+function setLevels(b, lv) {
+  const v = itemLevels({ levels: lv }, b.items);
+  if (v.some(Boolean)) b.levels = v; else delete b.levels;
+  if (b.markers) {
+    const used = new Set(v), m = Array.isArray(b.markers) ? b.markers.map((x, i) => (i && used.has(i) && MARKERS.some((y) => y[0] === x) ? x : null)) : [];
+    if (m.some(Boolean)) b.markers = m; else delete b.markers;
+  }
+}
+const levelsOf = (b) => itemLevels(b);
 const hasContent = (b) => (b.type === 'heading' || b.type === 'paragraph' ? !!b.text.trim() : b.type === 'list' ? b.items.some((i) => i.trim())
   : b.type === 'image' ? !!b.data : b.type === 'table' ? b.rows.some((r) => r.some((c) => c.trim())) : false);
 const findBlock = (id) => author.doc && author.doc.blocks.find((b) => b.id === id);

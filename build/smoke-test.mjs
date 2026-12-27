@@ -76,6 +76,7 @@ const linkResults = await page.evaluate(async (draft) => {
     { id: 'p', type: 'paragraph', text: 'Read this important notice before you visit. Fáilte romhat to everyone, and see the full timetable online.', style: {},
       fmt: [{ text: 'important notice', n: 0, t: 'b' }, { text: 'Fáilte romhat', n: 0, t: 'i' }], links: [{ text: 'full timetable', url: 'https://riverside.example/timetable', n: 0 }] },
     { id: 'l', type: 'list', marker: 'disc', items: ['Lending on the ground floor', 'Archives on the second floor'], style: {}, fmt: [{ text: 'Archives', n: 0, t: 'b' }] },
+    { id: 'n', type: 'list', marker: 'decimal', items: ['Book a room', 'Choose a date', 'Choose a time', 'Bring your library card', 'Arrive ten minutes early'], levels: [0, 1, 2, 1, 0], style: {} },
     { id: 't', type: 'table', rows: [['Service', 'Where'], ['Room booking', 'Book a room online'], ['Archives', 'Second floor, bold and italic']], headerRow: true, headerCol: false,
       caption: 'Library services (see all services)', size: 10, headerFill: '', stripes: false, repeatHeader: true, style: {},
       links: [{ text: 'all services', url: 'https://riverside.example/services', n: 0 }, { text: 'Book a room', url: 'https://riverside.example/rooms', n: 0 }],
@@ -93,7 +94,12 @@ const linkResults = await page.evaluate(async (draft) => {
       const M = window.__app.remediate, pdf = await pdfjsLib.getDocument({ data: o.bytes.slice(), isEvalSupported: false }).promise;
       const X = await M.extractPdf(pdf), R = M.analyseLayout(X); M.remSource.X = X; M.remSource.renders = new Map();
       const r = await M.rebuildFromAnalysis('rich.pdf', X, R, null);
-      rebuilt = { fmt: r.blocks.flatMap((x) => (x.fmt || []).map((m) => m.t + ':' + m.text)), links: r.blocks.flatMap((x) => (x.links || []).map((L) => L.url)) };
+      const nl = r.blocks.find((x) => x.type === 'list' && x.items.includes('Choose a date'));
+      rebuilt = { fmt: r.blocks.flatMap((x) => (x.fmt || []).map((m) => m.t + ':' + m.text)), links: r.blocks.flatMap((x) => (x.links || []).map((L) => L.url)), levels: nl ? JSON.stringify(nl.levels || []) : 'no list' };
+      // the nested list's tags: each sub-list is an L inside its item's LBody
+      const tree = await (await pdf.getPage(1)).getStructTree(), path = [];
+      const walk = (n, up) => { for (const k of n.children || []) if (k.role) { if (k.role === 'L' && up.includes('LBody')) path.push(up.slice(-3).join('>') + '>L'); walk(k, up.concat(k.role)); } };
+      walk(tree, []); rebuilt.nestedTags = path.length;
     }
     out.push({ key, bytes: o.bytes.length, b64: btoa(s), ann, fonts, rebuilt, errors: C.findings.filter((f) => f.severity === 'error').map((f) => f.title) });
   }
@@ -127,10 +133,12 @@ for (const r of linkResults) {
   if (r.rebuilt) {
     const lostMarks = ['b:important notice', 'i:Fáilte romhat', 'b:Archives', 'b:bold and italic', 'i:bold and italic'].filter((m) => !r.rebuilt.fmt.includes(m));
     const lostLinks = ['https://riverside.example/timetable', 'https://riverside.example/services', 'https://riverside.example/rooms'].filter((u) => !r.rebuilt.links.includes(u));
+    if (r.rebuilt.levels !== '[0,1,2,1,0]') r.errors.push('rebuilding the export got list levels ' + r.rebuilt.levels + ', not [0,1,2,1,0]');
+    if (r.rebuilt.nestedTags !== 2) r.errors.push('expected 2 sub-lists tagged inside list bodies, found ' + r.rebuilt.nestedTags);
     if (lostMarks.length || lostLinks.length) r.errors.push('rebuilding the export lost ' + [...lostMarks, ...lostLinks].join(', ') + ' (kept: ' + JSON.stringify(r.rebuilt) + ')');
   }
   if (r.errors.length) failed++;
-  console.log(`${r.errors.length ? 'FAIL' : 'pass'}  ${r.key.padEnd(15)} ${String(r.bytes).padStart(7)} bytes  ${r.errors.length ? r.errors.join('; ') : r.ann.length + ' link annotations on ' + pages.size + ' page(s)' + (r.rebuilt ? '; bold, italic and links kept by Rebuild' : '')}`);
+  console.log(`${r.errors.length ? 'FAIL' : 'pass'}  ${r.key.padEnd(15)} ${String(r.bytes).padStart(7)} bytes  ${r.errors.length ? r.errors.join('; ') : r.ann.length + ' link annotations on ' + pages.size + ' page(s)' + (r.rebuilt ? '; nested list tagged; bold, italic, links and list levels kept by Rebuild' : '')}`);
 }
 if (pageErrors.length) { console.log('page errors:', pageErrors); failed++; }
 const fontsReady = await (async () => { const b = await chromium.launch(); const p = await b.newPage();

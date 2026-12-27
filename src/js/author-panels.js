@@ -117,8 +117,21 @@ function renderProps() {
   if (b.type === 'list') {
     const m = el('select', { id: 'propMarker', class: 'input' }, MARKERS.map(([k, n]) => el('option', { value: k, selected: b.marker === k ? true : null }, n)));
     m.addEventListener('change', () => { b.marker = m.value; changed('sheet'); refocus('propMarker'); });
-    host.append(field('Bullet or numbering', m, 'Saved in the PDF so screen readers announce the list type.'),
-      el('button', { type: 'button', class: 'btn', style: 'margin-top:12px', onclick: () => { b.items.push(''); changed('sheet', { focusId: b.id, field: b.items.length - 1 }); } }, 'Add item'));
+    host.append(field('Bullet or numbering', m, 'Saved in the PDF so screen readers announce the list type.'));
+    const lv = levelsOf(b);
+    for (let L = 1; L <= Math.max(...lv); L++) {                 // sub-lists: their own marker
+      const id = 'propMarker' + L, s = el('select', { id, class: 'input' }, MARKERS.map(([k, n]) => el('option', { value: k, selected: markerAt(b, L) === k ? true : null }, n)));
+      s.addEventListener('change', () => { b.markers = (b.markers || []).slice(); b.markers[L] = s.value; setLevels(b, levelsOf(b)); changed('sheet'); refocus(id); });
+      host.append(field('Level ' + (L + 1) + ' items', s));
+    }
+    const cur = author.lastText && author.lastText.id === b.id ? Math.min(author.lastText.item, b.items.length - 1) : 0;
+    const mv = (id, label, by, ok) => el('button', { type: 'button', class: 'btn', id, disabled: ok ? null : true, onclick: () => { if (shiftItem(b, cur, by)) { renderProps(); refocus(id); } } }, label);
+    host.append(el('div', { class: 'field' }, el('span', { class: 'flabel' }, 'Item ' + (cur + 1) + ': level ' + (lv[cur] + 1)),
+      el('div', { class: 'btnrow', style: 'display:flex;gap:8px;flex-wrap:wrap' },
+        mv('propOut', 'Move out a level', -1, lv[cur] > 0),
+        mv('propIn', 'Move in a level', 1, cur > 0 && lv[cur] < MAX_LEVEL && lv[cur] <= lv[cur - 1])),
+      el('span', { class: 'help' }, 'Or press Tab and Shift+Tab at the start of an item. Sub-lists are tagged inside their item, so screen readers announce the nesting.')),
+      el('button', { type: 'button', class: 'btn', style: 'margin-top:12px', onclick: () => { const l = levelsOf(b); b.items.push(''); l.push(l[l.length - 1] || 0); setLevels(b, l); changed('sheet', { focusId: b.id, field: b.items.length - 1 }); } }, 'Add item'));
   }
   if (b.type === 'image') {
     host.append(el('div', { class: 'imgmeta' },
@@ -159,7 +172,7 @@ function renderProps() {
       const out = el('output', { id: id + 'Val', 'aria-live': 'polite' }, String(get()));
       return el('div', { class: 'rowline' }, el('span', { id: id + 'Lbl' }, label),
         el('div', { class: 'stepper', role: 'group', 'aria-labelledby': id + 'Lbl' },
-          el('button', { type: 'button', 'aria-label': 'Fewer ' + label.toLowerCase(), onclick: () => { if (dec()) { changed('sheet'); out.textContent = String(get()); } } }, '−'), out,
+          el('button', { type: 'button', 'aria-label': 'Fewer ' + label.toLowerCase(), onclick: () => { let ok = false; tableEdit(b, () => { ok = dec(); }); if (ok) { changed('sheet'); out.textContent = String(get()); } } }, '−'), out,
           el('button', { type: 'button', 'aria-label': 'More ' + label.toLowerCase(), onclick: () => { if (inc()) { changed('sheet'); out.textContent = String(get()); } } }, '+')));
     };
     host.append(

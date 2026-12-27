@@ -131,7 +131,10 @@ async function rebuildFromAnalysis(name, X, R, progress) {
     } else if (s.kind === 'list') {
       b = makeBlock('list');
       b.marker = s.marker; b.items = s.items.map((i) => i.text);
-      if (s.nested) item({ kind: 'list', blockId: b.id, page: s.page, title: 'A nested list was flattened', detail: 'This editor doesn’t have lists inside lists yet, so every item is now at the same level. Check the list still makes sense.' });
+      if (s.levels && s.levels.some(Boolean)) {
+        b.markers = s.markers.map((m, lv) => (lv && m ? m : null)); setLevels(b, s.levels);
+        item({ kind: 'list', blockId: b.id, page: s.page, title: 'Check the nested list on page ' + (s.page + 1), detail: 'Its levels were worked out from how far each item is indented. If any are wrong, put the cursor at the start of the item and press Tab or Shift+Tab, or use Move in and Move out in the properties panel.' });
+      }
     } else if (s.kind === 'image') {
       imgN++;
       if (progress) progress('Copying image ' + imgN + '…');
@@ -359,7 +362,7 @@ function tableTools(b) {
   cur.r = Math.min(cur.r, b.rows.length - 1); cur.c = Math.min(cur.c, cols - 1);
   const { r, c } = cur;
   const op = (id, label, ok, fn) => el('button', { type: 'button', class: 'btn tbtn', id, disabled: ok ? null : true, onclick: () => {
-    fn(); author.cell = cur; changed('all'); refocus(id); announce(label + '. The table now has ' + b.rows.length + ' rows and ' + b.rows[0].length + ' columns.');
+    tableEdit(b, fn); author.cell = cur; changed('all'); refocus(id); announce(label + '. The table now has ' + b.rows.length + ' rows and ' + b.rows[0].length + ' columns.');
   } }, label);
   const blankRow = () => b.rows[0].map(() => '');
   const sec = el('div', { class: 'propsec', id: 'tTools' }, el('h3', {}, 'Rows and columns'),
@@ -378,16 +381,18 @@ function tableTools(b) {
     el('p', { class: 'help', style: 'margin:8px 0 0' }, 'Shift cells moves the rest of the row along by one, for a value that landed in the wrong column.'),
     el('button', { type: 'button', class: 'btn', style: 'margin-top:10px', onclick: () => {
       if (!confirm('Turn this table into paragraphs, one per row?')) return;
-      replaceWithParagraphs(b, b.rows.map((row) => row.filter((x) => x.trim()).join(' ')));
+      const join = (row) => row.filter((x) => x.trim()).join(' ');
+      replaceWithParagraphs(b, b.rows.map(join), tableToParagraphAnchors(b, join));
     } }, 'Not a table: turn into paragraphs'));
   return sec;
 }
 function updateCellTools(b) { const old = $('#tTools'); if (old) old.replaceWith(tableTools(b)); }
-function replaceWithParagraphs(b, texts) {
+function replaceWithParagraphs(b, texts, anchorsFor) {
   const i = blockIndex(b.id);
   const ps = texts.map((t, k) => [t, k]).filter(([t]) => t.trim()).map(([t, k]) => {
     const p = makeBlock('paragraph', { text: t }); if (b.src) p.src = b.src;
     if (b.type === 'list' && b.items === texts) slotAnchors(b, k, p);
+    else if (anchorsFor) anchorsFor(p, k);
     return p;
   });
   if (!ps.length) ps.push(makeBlock('paragraph'));
