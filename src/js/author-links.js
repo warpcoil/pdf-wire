@@ -1,12 +1,12 @@
 /* ---------- authoring: links ----------
    A link belongs to the words it covers: b.links = [{ text, url, n }], where n
-   says which occurrence of those words it is (0 is the first; in a list,
-   occurrences are counted across all the items, in order). Anchoring links to
-   words rather than character offsets keeps them right through typing,
-   splitting, combining and rebuilding. If the words are edited away, the
-   checks before export say so, and the properties panel offers to remove it. */
-const LINKABLE = (b) => !!b && (b.type === 'heading' || b.type === 'paragraph' || b.type === 'list');
-const linkTexts = (b) => (b.type === 'list' ? b.items : [b.text || '']);
+   says which occurrence of those words it is (0 is the first; occurrences are
+   counted across all the block's texts, in order: see richTexts). Bold and
+   italic marks (b.fmt) are anchored the same way: see author-rich.js. If a
+   link's words are lost (a split, a table edit, an import), the checks before
+   export say so, and the properties panel offers to remove it. */
+const LINKABLE = (b) => RICH(b);
+const linkTexts = (b) => richTexts(b);
 const linkRuns = (b) => resolveLinks(linkTexts(b), b.links, false);
 function countBefore(texts, needle, item, pos) {
   let n = 0;
@@ -36,72 +36,83 @@ function addLink(b, item, start, end) {
   b.links = (b.links || []).filter((x) => !over.includes(x)).concat(L);
   return L;
 }
-/* links for one block that receives the text of `sources`, in order (combine, join) */
-function carryLinks(sources) {
-  const out = []; let pre = [];
-  for (const s of sources) {
-    if (!LINKABLE(s)) continue;
-    const texts = linkTexts(s), { runs } = linkRuns(s);
+/* links and marks for one block that receives the texts of `sources`, in order (combine,
+   join). Occurrences are counted across the source texts, so it doesn't matter how they
+   are joined. */
+function carryAnchors(sources) {
+  const links = [], fmt = []; let pre = [];
+  for (const src of sources) {
+    if (!RICH(src)) continue;
+    const texts = richTexts(src), anchors = anchorsOf(src);
     texts.forEach((t, i) => {
-      for (const r of runs[i]) out.push({ text: r.link.text, url: r.link.url, n: countBefore(pre.concat([t]), r.link.text, pre.length, r.start) });
-      pre = pre.concat([t]);
+      const all = pre.concat([t]);
+      for (const a of anchors) {
+        if (a.k !== i) continue;
+        const text = t.slice(a.s, a.e), n = countBefore(all, text, pre.length, a.s);
+        if (a.L) links.push({ text, url: a.L.url, n }); else fmt.push({ text, n, t: a.t });
+      }
+      pre = all;
     });
   }
-  return out;
+  return { links, fmt };
 }
-/* split a heading or paragraph at [a, z): links before stay, links after move to the new block */
-function splitLinks(b, nb, a, z) {
-  const { runs } = linkRuns(b), after = b.text.slice(z);
-  const keep = [], move = [], cut = [];
-  for (const r of runs[0]) (r.end <= a ? keep : r.start >= z ? move : cut).push(r);
-  const missing = (b.links || []).filter((L) => !runs[0].some((r) => r.link === L));
-  b.links = keep.map((r) => r.link).concat(missing);
-  nb.links = move.map((r) => ({ text: r.link.text, url: r.link.url, n: countBefore([after], r.link.text, 0, r.start - z) }));
-  return cut.map((r) => r.link);
+function putAnchors(b, o) {
+  if (o.links && o.links.length) b.links = o.links; else delete b.links;
+  if (o.fmt && o.fmt.length) b.fmt = o.fmt; else delete b.fmt;
 }
-/* one list item becomes one paragraph */
-function itemLinks(b, k) {
-  const { runs } = linkRuns(b), t = b.items[k];
-  return (runs[k] || []).map((r) => ({ text: r.link.text, url: r.link.url, n: countBefore([t], r.link.text, 0, r.start) }));
+/* split a heading or paragraph at [a, z): the text after goes to nb, with its links and
+   marks. A link the split cuts through is removed, and returned; a mark is split. */
+function splitAnchors(b, nb, a, z) {
+  const unplaced = unplacedOf(b), keep = [], move = [], cut = [];
+  for (const x of anchorsOf(b)) {
+    if (x.e <= a) keep.push(x);
+    else if (x.s >= z) move.push(Object.assign({}, x, { s: x.s - z, e: x.e - z }));
+    else if (x.L) cut.push(x.L);
+    else { if (x.s < a) keep.push({ t: x.t, k: 0, s: x.s, e: a }); if (x.e > z) move.push({ t: x.t, k: 0, s: 0, e: x.e - z }); }
+  }
+  const t = b.text;
+  b.text = t.slice(0, a); nb.text = t.slice(z);
+  setAnchors(b, keep, unplaced); setAnchors(nb, move);
+  return cut;
+}
+/* a list item split at [a, z): the text after becomes item k + 1 */
+function splitItem(b, k, a, z) {
+  const unplaced = unplacedOf(b), out = [], cut = [];
+  for (const x of anchorsOf(b)) {
+    if (x.k < k || (x.k === k && x.e <= a)) out.push(x);
+    else if (x.k > k) out.push(Object.assign({}, x, { k: x.k + 1 }));
+    else if (x.s >= z) out.push(Object.assign({}, x, { k: k + 1, s: x.s - z, e: x.e - z }));
+    else if (x.L) cut.push(x.L);
+    else { if (x.s < a) out.push({ t: x.t, k, s: x.s, e: a }); if (x.e > z) out.push({ t: x.t, k: k + 1, s: 0, e: x.e - z }); }
+  }
+  const t = b.items[k];
+  b.items[k] = t.slice(0, a); b.items.splice(k + 1, 0, t.slice(z));
+  setAnchors(b, out, unplaced);
+  return cut;
+}
+/* list item k removed */
+function removeItem(b, k) {
+  const unplaced = unplacedOf(b);
+  const out = anchorsOf(b).filter((x) => x.k !== k).map((x) => (x.k > k ? Object.assign({}, x, { k: x.k - 1 }) : x));
+  b.items.splice(k, 1);
+  setAnchors(b, out, unplaced);
+}
+/* text k of block b becomes paragraph p */
+function slotAnchors(b, k, p) {
+  setAnchors(p, anchorsOf(b).filter((x) => x.k === k).map((x) => Object.assign({}, x, { k: 0, L: x.L && copyLink(x.L) })));
 }
 
-/* ---- in the Write view: underline the linked words behind the textarea ---- */
-function linkField(ta, b, item) {
-  const hl = el('div', { class: 'txhl', 'aria-hidden': 'true' });
-  const wrap = el('div', { class: 'txwrap' }, hl, ta);
-  ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'textAlign'].forEach((k) => { hl.style[k] = ta.style[k]; });
-  const remember = () => { author.lastText = { ta, id: b.id, item }; };
-  ['focus', 'select', 'keyup', 'mouseup'].forEach((ev) => ta.addEventListener(ev, remember));
-  ta.addEventListener('input', () => paintLinks(b));
-  wrap.dataset.item = String(item);
-  return wrap;
-}
-function paintLinks(b) {
-  const w = document.querySelector('.blk[data-id="' + b.id + '"]'); if (!w) return;
-  const { runs, missing } = linkRuns(b), texts = linkTexts(b);
-  const state = String(missing.length);
-  if (w.dataset.missing != null && w.dataset.missing !== state && author.sel === b.id) renderProps();   // keep the panel's "no longer in the text" right
-  w.dataset.missing = state;
-  w.querySelectorAll('.txwrap').forEach((wrap) => {
-    const k = +wrap.dataset.item, t = texts[k] || '', hl = wrap.querySelector('.txhl');
-    const parts = []; let p = 0;
-    for (const r of runs[k] || []) { if (r.start > p) parts.push(t.slice(p, r.start)); parts.push(el('mark', { class: 'lnk' }, t.slice(r.start, r.end))); p = r.end; }
-    parts.push(t.slice(p) + '\u200B');
-    hl.replaceChildren(...parts);
-  });
-}
+/* ---- in the Write view ---- */
 function linkCommand() {
-  const f = author.lastText, b = f && findBlock(f.id);
-  if (!b || !LINKABLE(b) || !f.ta.isConnected) { announce('Select the words to link in a heading, paragraph or list first.'); return; }
-  const s = f.ta.selectionStart, e = f.ta.selectionEnd;
-  if (s === e) {
-    const r = linkAt(b, f.item, s);
-    if (r) { selectBlock(b.id); focusLink(b, r.link); return; }
-    announce('Select the words to link first.'); f.ta.focus(); return;
+  const b = author.doc && findBlock(author.sel), f = author.lastText;
+  if (!b || !LINKABLE(b) || !f || f.id !== b.id || !f.el.isConnected) { announce('Select the words to link in a heading, paragraph, list, table or caption first.'); return; }
+  if (f.e <= f.s) {
+    const r = linkAt(b, f.item, f.s);
+    if (r) { focusLink(b, r.link); return; }
+    announce('Select the words to link first.'); f.el.focus(); return;
   }
-  const L = addLink(b, f.item, s, e);
-  if (!L) { announce('Select the words to link first.'); f.ta.focus(); return; }
-  author.sel = b.id;
+  const L = addLink(b, f.item, f.s, f.e);
+  if (!L) { announce('Select the words to link first.'); f.el.focus(); return; }
   changed('all');
   focusLink(b, L);
   announce('Link added to “' + clip(L.text, 60) + '”. Type where it goes.');
@@ -143,7 +154,7 @@ function linkSection(b) {
 /* ---- checks before export ---- */
 function linkFindings(d, add) {
   for (const b of d.blocks) {
-    if (!LINKABLE(b) || !(b.links || []).length) continue;
+    if (!LINKABLE(b) || !(b.links || []).length || (b.type === 'image' && !b.showCaption)) continue;
     const { missing } = linkRuns(b);
     for (const L of b.links) {
       const where = L.url ? ' to ' + clip(L.url, 50) : '';
@@ -155,7 +166,9 @@ function linkFindings(d, add) {
   }
 }
 function sanitizeLinks(b) {
-  if (!LINKABLE(b)) { delete b.links; return; }
-  if (!Array.isArray(b.links)) { delete b.links; return; }
-  b.links = b.links.filter((L) => L && typeof L.text === 'string' && L.text.trim()).map((L) => ({ text: L.text, url: typeof L.url === 'string' ? L.url : '', n: Number.isInteger(L.n) && L.n > 0 ? L.n : 0 }));
+  const n = (v) => (Number.isInteger(v) && v > 0 ? v : 0);
+  if (!LINKABLE(b) || !Array.isArray(b.fmt)) delete b.fmt;
+  else { b.fmt = b.fmt.filter((m) => m && typeof m.text === 'string' && m.text.trim() && (m.t === 'b' || m.t === 'i')).map((m) => ({ text: m.text, n: n(m.n), t: m.t })); if (!b.fmt.length) delete b.fmt; }
+  if (!LINKABLE(b) || !Array.isArray(b.links)) { delete b.links; return; }
+  b.links = b.links.filter((L) => L && typeof L.text === 'string' && L.text.trim()).map((L) => ({ text: L.text, url: typeof L.url === 'string' ? L.url : '', n: n(L.n) }));
 }

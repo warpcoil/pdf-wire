@@ -78,7 +78,7 @@ function radioRow(name, legend, options, current, onpick) {
 }
 function styleSection(b) {
   const d = author.doc, st = resolveStyle(b, d);
-  const S = (k, v) => { b.style[k] = v; changed('sheet'); };
+  const S = (k, v) => { b.style[k] = v; dropMarks(b, k); changed('sheet'); };
   const famSel = el('select', { id: 'propFont', class: 'input', 'aria-describedby': 'propFontHelp' }, fontOptions(b.style.font || '', 'Document default (' + (FAMILIES.find((f) => f[0] === d.font) || FAMILIES[0])[1] + ')'));
   const famHelp = el('span', { class: 'help', id: 'propFontHelp' }, (FAMILIES.find((f) => f[0] === st.font) || [0, 0, 0, ''])[3] + '.');
   famSel.addEventListener('change', () => { S('font', famSel.value || null); famHelp.textContent = (FAMILIES.find((f) => f[0] === resolveStyle(b, d).font) || [0, 0, 0, ''])[3] + '.'; refocus('propFont'); });
@@ -186,7 +186,7 @@ function renderProps() {
     host.append(tableTools(b));
   }
   if (b.type === 'pagebreak') host.append(el('p', { class: 'small muted', style: 'margin:10px 0 0' }, 'The next block starts on a new page. Page breaks are layout only and aren’t announced.'));
-  if (LINKABLE(b)) host.append(linkSection(b));
+  if (LINKABLE(b) && !(b.type === 'image' && !b.showCaption)) host.append(linkSection(b));
   if (TEXTY(b)) host.append(styleSection(b));
   const jt = joinTools(b); if (jt) host.append(jt);
   host.append(el('div', { class: 'blockacts' },

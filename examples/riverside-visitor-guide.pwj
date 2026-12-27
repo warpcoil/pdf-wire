@@ -20,7 +20,14 @@
    "text": "Everything you need to plan a visit: opening hours, how to get here, and the services on each floor. Fáilte romhat – you are welcome.",
    "style": {
     "lineHeight": 1.6
-   }
+   },
+   "fmt": [
+    {
+     "text": "Fáilte romhat",
+     "n": 0,
+     "t": "i"
+    }
+   ]
   },
   {
    "id": "b3",
@@ -71,12 +78,19 @@
    ],
    "headerRow": true,
    "headerCol": false,
-   "caption": "Library opening hours",
+   "caption": "Library opening hours (see holiday hours)",
    "size": 10,
    "headerFill": "#E8EEF4",
    "stripes": true,
    "repeatHeader": true,
-   "style": {}
+   "style": {},
+   "links": [
+    {
+     "text": "holiday hours",
+     "url": "https://riverside.example/holidays",
+     "n": 0
+    }
+   ]
   },
   {
    "id": "b6",
@@ -127,6 +141,13 @@
      "text": "email the library team",
      "url": "mailto:library@riverside.example",
      "n": 0
+    }
+   ],
+   "fmt": [
+    {
+     "text": "step-free access",
+     "n": 0,
+     "t": "b"
     }
    ]
   }

@@ -28,14 +28,15 @@ PDF Wire can take an inaccessible PDF and make it accessible in one of two ways.
 | Tables | Fully adjustable: insert, delete, merge and shift cells | Header row and column, merge rows or columns. Cells can't be split, because the page can't move. |
 | Images | Copied as pictures, each with the alternative text you write | Kept in place, tagged as figures with your alternative text |
 | Charts drawn as shapes | Copied as a picture of that area | Tagged as one figure |
-| Links | Kept on the same words, unless they were in a table or an image | Kept and tagged, with a description |
+| Links | Kept on the same words, including in tables and captions, unless they were in an image | Kept and tagged, with a description |
 | Headers, footers, page numbers | Left out; PDF Wire adds its own page numbers | Kept, marked as artifacts |
 | Fonts | PDF Wire's embedded fonts | The original's. If they aren't embedded, the file can't claim PDF/UA. |
 | Contrast, small text | Fixed by the editor's checks | Can't be fixed |
 | Scanned pages | Become a picture only (no OCR yet) | Become a figure only (no OCR yet) |
 | PDF/UA claim | Yes, after the release-gate audit passes | Only when every font is embedded and there are no form fields or scanned pages |
 | Release gate | The normal one: no export while any error remains | The written file is re-audited and the result shown; it is still offered for download |
-| Saved work | A `.pwj` draft, including the review list | Not saved; finish in one sitting |
+| Bold and italic words | Kept, as bold or italic words in the editor | Kept: the page doesn't change |
+| Saved work | A `.pwj` draft, including the review list | Kept in the browser as you work, or a `.pwj` draft with the PDF inside |
 
 ## 2. Which one to use
 
@@ -124,6 +125,8 @@ The editing tools added for remediation work in any document:
    - `/MarkInfo`, `/Lang`, the title in the Info dictionary and XMP, `DisplayDocTitle`, and the PDF 1.7 header
    - `pdfuaid:part 1` only if PDF/UA can honestly be claimed (see [section 7](#7-limitations)); an existing PDF/A identifier is kept
 
+**Saving the work.** The tagging state (the tags in reading order, the artifacts, the title and the language) is plain JSON. It is kept in the browser's IndexedDB beside the original PDF as you work, or saved as a `.pwj` file with the PDF inside (`remediate-tag-draft.js`). Opening it repeats steps 1 to 3 on the PDF and puts the saved tags back. Tags refer to units by number, so each page's unit count is saved too; if it differs, because the PDF or the way this version splits content changed, nothing is restored and you are told why.
+
 The page content is only ever wrapped, never changed. The tests confirm this by rendering every page of the original and the tagged file and comparing them pixel by pixel.
 
 ## 7. Limitations
@@ -140,7 +143,7 @@ The page content is only ever wrapped, never changed. The tests confirm this by 
 **Rebuild**
 
 - The original's look is not kept.
-- Links in tables and image captions become plain text. Nested lists are flattened. Footnotes become ordinary paragraphs where they sit.
+- Links inside images become plain text. Nested lists are flattened. Footnotes become ordinary paragraphs where they sit.
 - Fonts cover Latin scripts only; other characters are flagged before export.
 
 **Tag in place**
@@ -191,8 +194,6 @@ Quality of the analysis is the part most worth testing with your own documents. 
 ## 9. Next steps
 
 - OCR for scanned pages
-- links in table cells and captions
-- saving tag-in-place work as a draft
 - splitting a text operator between table cells in tag in place
 - nested lists
 - a footnote and sidebar detector, to move them after the text they belong to
