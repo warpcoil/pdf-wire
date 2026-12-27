@@ -141,7 +141,7 @@ Browser
 
 The in-app checks cover the machine-checkable rules listed in the user guide. They are **not** a replacement for [veraPDF](https://verapdf.org) or [PAC](https://pac.pdf-accessibility.org/). Run exported files through one of those before relying on a conformance claim.
 
-The planned architecture adds a veraPDF validation service to the export step.
+PDF Wire stays entirely in the browser, and files are never uploaded, so it doesn't validate on a server. Instead, every build is tested with veraPDF: CI checks every test export, rebuild and tagged file against PDF/UA-1 (see [BUILD.md](docs/BUILD.md#verapdf)).
 
 ## Fonts and licensing
 
@@ -170,11 +170,11 @@ Copyright notices and the full licence text are shown in the app under **Font li
 | Phase | Scope |
 | --- | --- |
 | 1 | Audit existing PDFs (done) |
-| 2 | Create accessible PDFs (current), with veraPDF validation on export |
+| 2 | Create accessible PDFs (current); every build tested with veraPDF |
 | 3 | Remediation of existing PDFs: rebuild, and tagging in place by content-stream rewriting and layout detection (first version in this build) |
 | 4 | OCR for scanned pages, form fields, text edits and PDF/UA-2 output |
 
-The planned production engine is **MuPDF.js** (AGPL), behind an engine interface, in place of PDF.js.
+PDF Wire reads PDFs with **PDF.js** and writes tagged files in place with **pdf-lib**, both built into the page. Everything stays in the browser.
 
 ## Contributing
 

@@ -320,7 +320,7 @@ Select the **Check** tab, or **Open** a PDF. Select **Open sample PDF** in the h
 - tab order
 - language of individual passages
 - contrast
-- full veraPDF validation
+- full PDF/UA validation (use veraPDF or PAC)
 
 ### Manual checks and report
 

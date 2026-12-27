@@ -190,7 +190,6 @@ Quality of the analysis is the part most worth testing with your own documents. 
 
 ## 9. Next steps
 
-- veraPDF validation in the app, on export
 - OCR for scanned pages
 - links in the editor, so Rebuild keeps them
 - saving tag-in-place work as a draft

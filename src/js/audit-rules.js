@@ -190,7 +190,7 @@ const NOT_CHECKED = [
   ['Tab order set to follow the structure on each page', '2.4.3'],
   ['Language of individual passages', '3.1.2'],
   ['Text contrast', '1.4.3'],
-  ['Full PDF/UA validation with veraPDF (server side, not connected in this test build)', null]
+  ['Full PDF/UA validation: use veraPDF or PAC', null]
 ];
 const MANUAL = [
   { id: 'order', text: 'Reading order makes sense when the page is read aloud', wcag: '1.3.2' },

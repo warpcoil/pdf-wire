@@ -85,7 +85,7 @@ async function openExport() {
       el('li', {}, 'Title, language (' + author.doc.lang + ') and the PDF/UA-1 identifier in the metadata'),
       el('li', {}, 'Page numbers, table rules and shading marked as artifacts, so screen readers skip them')),
     ...(w.length ? [el('p', { class: 'small' }, plural(w.length, 'warning') + ' to review: ' + w.map((f) => f.title).join('; ') + '.')] : []),
-    el('p', { class: 'small muted' }, 'Still worth a human check: read the alternative text aloud and confirm it says what each image means. In the full version, veraPDF also validates every export on the server; it isn’t connected in this test build.'));
+    el('p', { class: 'small muted' }, 'Still worth a human check: read the alternative text aloud and confirm it says what each image means. PDF Wire’s exports are tested with veraPDF, the reference PDF/UA validator. Your file stays in this browser, so to validate it too, use veraPDF or PAC.'));
     const dlNote = el('span', { class: 'small muted', 'aria-live': 'polite' });
     const dl = el('button', { type: 'button', class: 'btn primary', onclick: async () => {
       try { await saveFile(fname, new Blob([author.lastPdf], { type: 'application/pdf' })); dlNote.textContent = 'Saved.'; }
