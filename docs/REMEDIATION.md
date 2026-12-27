@@ -155,7 +155,7 @@ The page content is only ever wrapped, never changed. The tests confirm this by 
 
 ## 8. Testing
 
-Test files are in [`examples/remediation/`](../examples/remediation/README.md). Two automated checks run on them:
+Test files are in [`examples/remediation/`](../examples/remediation/README.md). Three automated checks run on them:
 
 - **`build/remediate-test.mjs`** runs both methods on every file in headless Chromium, using the app's own code. The person is stood in for by a placeholder description on every image and English as the language when none is set. Each output goes through the app's audit, and any error fails the test.
 - **`build/check-tagged.py`** checks the tagged files independently with pikepdf, sharing no code with the app:
@@ -165,6 +165,7 @@ Test files are in [`examples/remediation/`](../examples/remediation/README.md). 
   - Figures have `/Alt`, and TH cells have a `/Scope`
   - every Link annotation is in a Link element with an `OBJR`
   - with `--original … --render`, every page renders identically
+- **`build/verapdf-check.py`** runs [veraPDF](https://verapdf.org) 1.30 with the PDF/UA-1 profile on every rebuilt and tagged file. A file that claims PDF/UA must pass every rule. A file without the claim may fail only the rules behind the app's reason for not claiming it (unembedded fonts, and so no PDF/UA identifier).
 
 Results for this build:
 
@@ -178,7 +179,9 @@ Results for this build:
 | riverside-sample-with-problems.pdf | 0 errors | 0 errors, 1 warning (link text), no PDF/UA claim | yes |
 | font-sampler.pdf | 0 errors | 0 errors, PDF/UA claimed | yes |
 
-These checks cover the machine-checkable rules. **They are not veraPDF.** Before relying on a conformance claim, run the files through [veraPDF](https://verapdf.org) or [PAC](https://pac.pdf-accessibility.org/) and listen to them with a screen reader.
+veraPDF passes every rebuilt file, and every tagged file that claims PDF/UA. The three tagged files without the claim fail only on their unembedded fonts and the missing identifier, as expected.
+
+These checks cover the machine-checkable rules. Some PDF/UA requirements need a person: whether alternative text is right, whether the reading order makes sense, whether headings are really headings. Before relying on a file, listen to it with a screen reader.
 
 Quality of the analysis is the part most worth testing with your own documents. On the test files, the common mistakes were:
 
@@ -187,7 +190,7 @@ Quality of the analysis is the part most worth testing with your own documents. 
 
 ## 9. Next steps
 
-- veraPDF validation on export (already planned)
+- veraPDF validation in the app, on export
 - OCR for scanned pages
 - links in the editor, so Rebuild keeps them
 - saving tag-in-place work as a draft

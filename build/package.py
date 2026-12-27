@@ -38,7 +38,7 @@ def git(*args: str) -> str:
 
 
 def main() -> None:
-    if len(sys.argv) not in (2, 3) or not re.fullmatch(r"[A-Za-z0-9._-]+", sys.argv[1]):
+    if len(sys.argv) not in (2, 3) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", sys.argv[1]):
         raise SystemExit(__doc__)
     version = sys.argv[1]
     out = Path(sys.argv[2] if len(sys.argv) == 3 else ROOT / "dist").resolve()

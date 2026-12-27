@@ -8,10 +8,12 @@
 //   cd build && npm install && npx playwright install chromium
 //   npm test                         (or: node smoke-test.mjs [index.html] [draft.pwj])
 //
-// PDF.js is built into index.html, so this runs offline.
+// PDF.js is built into index.html, so this runs offline. Each export is written
+// to build/.cache/exports/ so it can also be checked with veraPDF:
+//   python verapdf-check.py .cache/exports/*.pdf
 
 import { chromium } from 'playwright';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -45,7 +47,8 @@ const results = await page.evaluate(async (draft) => {
     try {
       const o = await buildPdf(d);
       const { C } = await auditBytes(o.bytes.slice());
-      out.push({ key, bytes: o.bytes.length, errors: C.findings.filter((f) => f.severity === 'error').map((f) => f.title) });
+      let s = ''; for (let i = 0; i < o.bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, o.bytes.subarray(i, i + 0x8000));
+      out.push({ key, bytes: o.bytes.length, b64: btoa(s), errors: C.findings.filter((f) => f.severity === 'error').map((f) => f.title) });
     } catch (e) {
       out.push({ key, bytes: 0, errors: ['exception: ' + e.message] });
     }
@@ -54,8 +57,11 @@ const results = await page.evaluate(async (draft) => {
 }, draft);
 await browser.close();
 
+const outDir = join(here, '.cache', 'exports');
+mkdirSync(outDir, { recursive: true });
 let failed = 0;
 for (const r of results) {
+  if (r.b64) writeFileSync(join(outDir, r.key + '.pdf'), Buffer.from(r.b64, 'base64'));
   const ok = r.errors.length === 0;
   if (!ok) failed++;
   console.log(`${ok ? 'pass' : 'FAIL'}  ${r.key.padEnd(15)} ${String(r.bytes).padStart(7)} bytes  ${r.errors.join('; ')}`);
