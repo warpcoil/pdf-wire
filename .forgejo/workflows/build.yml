@@ -69,20 +69,26 @@ jobs:
         env:
           VERAPDF_VERSION: 1.30.4
           VERAPDF_SHA256: 04415ef3f149526a3048b9889723e81320ddf013bd891bcc7f0f297f3eadcc23
+        shell: bash
         run: |
           set -eu
+          mkdir -p build/.cache
+          exec > >(tee build/.cache/verapdf-install.log) 2>&1
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jre-headless unzip >/dev/null
+          java -version
           cd "$RUNNER_TEMP"
           zip="verapdf-greenfield-$VERAPDF_VERSION-installer.zip"
           curl -sSfLO "https://software.verapdf.org/rel/${VERAPDF_VERSION%.*}/$zip"
           echo "$VERAPDF_SHA256  $zip" | sha256sum -c -
           unzip -q "$zip"
           echo "INSTALL_PATH=$RUNNER_TEMP/verapdf" > verapdf.properties
-          java -jar "verapdf-greenfield-$VERAPDF_VERSION/verapdf-izpack-installer-$VERAPDF_VERSION.jar" -options verapdf.properties >/dev/null
+          java -jar "verapdf-greenfield-$VERAPDF_VERSION/verapdf-izpack-installer-$VERAPDF_VERSION.jar" -options verapdf.properties
+          "$RUNNER_TEMP/verapdf/verapdf" --version | head -1
           echo "$RUNNER_TEMP/verapdf" >> "$GITHUB_PATH"
       - name: veraPDF (PDF/UA-1) on every export, rebuild and tagged file
         working-directory: build
-        run: python3 verapdf-check.py --json .cache/verapdf-report.json .cache/exports/*.pdf .cache/remediated/*.pdf
+        shell: bash   # with pipefail, so tee doesn't hide a failure
+        run: python3 verapdf-check.py --json .cache/verapdf-report.json .cache/exports/*.pdf .cache/remediated/*.pdf 2>&1 | tee .cache/verapdf-check.log
       - uses: forgejo/upload-artifact@v4
         if: failure()
         with:
@@ -91,6 +97,7 @@ jobs:
             build/.cache/exports/
             build/.cache/remediated/
             build/.cache/verapdf-report.json
+            build/.cache/verapdf-*.log
           retention-days: 3
           if-no-files-found: ignore
 
