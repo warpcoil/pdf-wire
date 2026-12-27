@@ -42,6 +42,7 @@ function updateToolbar() {
   const font = $('#tbFont'), size = $('#tbSize'), bold = $('#tbBold'), ital = $('#tbItalic');
   if (!tbFontFilled) { font.append(...fontOptions('', 'Document default').filter(Boolean)); tbFontFilled = true; }
   [font, size, bold, ital].forEach((c) => { c.disabled = !texty.length; });
+  $('#tbLink').disabled = !(ids.length === 1 && LINKABLE(bs[0]));
   if (texty.length) {
     const st = resolveStyle(texty[0], author.doc), fonts = new Set(texty.map((b) => b.style.font || ''));
     font.value = fonts.size === 1 ? [...fonts][0] : '';
@@ -66,6 +67,7 @@ $('#tbFont').addEventListener('change', (e) => { styleSelected('font', e.target.
 $('#tbSize').addEventListener('change', (e) => { const v = parseFloat(e.target.value); if (!isNaN(v)) styleSelected('size', Math.min(72, Math.max(7, v))); refocus('tbSize'); });
 $('#tbBold').addEventListener('click', () => { const on = $('#tbBold').getAttribute('aria-pressed') !== 'true'; styleSelected('bold', on); refocus('tbBold'); });
 $('#tbItalic').addEventListener('click', () => { const on = $('#tbItalic').getAttribute('aria-pressed') !== 'true'; styleSelected('italic', on); refocus('tbItalic'); });
+$('#tbLink').addEventListener('click', linkCommand);
 $('#moveUpBtn').addEventListener('click', () => { moveBlock(-1); refocus('moveUpBtn'); });
 $('#moveDownBtn').addEventListener('click', () => { moveBlock(1); refocus('moveDownBtn'); });
 $('#deleteBtn').addEventListener('click', () => {
@@ -95,6 +97,7 @@ function doCombine(ids, key) {
   const first = bs[0];
   key = key || typeKey(first);
   const out = combinedText(bs, key);
+  const links = carryLinks(bs);
   if (key === 'list') {
     first.marker = first.type === 'list' ? first.marker : (bs.find((b) => b.type === 'list') || {}).marker || 'disc';
     first.type = 'list'; first.items = out; delete first.text; delete first.level;
@@ -103,6 +106,7 @@ function doCombine(ids, key) {
     first.text = out;
     if (key === 'p') { first.type = 'paragraph'; delete first.level; } else { first.type = 'heading'; first.level = +key.slice(1); }
   }
+  if (links.length) first.links = links; else delete first.links;
   const srcs = bs.map((b) => b.src).filter(Boolean);
   if (srcs.length > 1 && srcs.every((s) => s.page === srcs[0].page)) first.src = { page: srcs[0].page, rect: srcs.reduce((r, s) => union(r, s.rect), srcs[0].rect.slice()) };
   const gone = new Set(bs.slice(1).map((b) => b.id));

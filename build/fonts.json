@@ -1,5 +1,16 @@
 {
   "googleFontsRef": "main",
+  "uiFonts": {
+    "faces": [
+      {"family": "Inter", "gf": "inter", "wght": [400, 600]},
+      {"family": "JetBrains Mono", "gf": "jetbrainsmono", "wght": [500, 500]}
+    ],
+    "unicodes": [
+      "U+0000-024F", "U+02BB-02BC", "U+02C6", "U+02DA", "U+02DC", "U+0304", "U+0308", "U+0329",
+      "U+1E00-1EFF", "U+2000-206F", "U+20A0-20C0", "U+2113", "U+2122", "U+2190-21FF",
+      "U+2212", "U+2215", "U+25A0-25FF", "U+2713-2714", "U+FEFF", "U+FFFD"
+    ]
+  },
   "weights": {
     "R": 400,
     "B": 700

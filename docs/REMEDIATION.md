@@ -28,7 +28,7 @@ PDF Wire can take an inaccessible PDF and make it accessible in one of two ways.
 | Tables | Fully adjustable: insert, delete, merge and shift cells | Header row and column, merge rows or columns. Cells can't be split, because the page can't move. |
 | Images | Copied as pictures, each with the alternative text you write | Kept in place, tagged as figures with your alternative text |
 | Charts drawn as shapes | Copied as a picture of that area | Tagged as one figure |
-| Links | Become plain text (the editor has no links yet) | Kept and tagged, with a description |
+| Links | Kept on the same words, unless they were in a table or an image | Kept and tagged, with a description |
 | Headers, footers, page numbers | Left out; PDF Wire adds its own page numbers | Kept, marked as artifacts |
 | Fonts | PDF Wire's embedded fonts | The original's. If they aren't embedded, the file can't claim PDF/UA. |
 | Contrast, small text | Fixed by the editor's checks | Can't be fixed |
@@ -81,7 +81,7 @@ Then you check what the analysis couldn't be sure of:
 | Title and language | The language is a guess if the original didn't say |
 | Layout warnings | Columns, sidebars, rotated text, text over images, many shapes, form fields, possible undetected tables, scanned pages |
 | Lists | Nested lists are flattened in Rebuild |
-| Links | Rebuild turns them into plain text |
+| Links | Rebuild keeps them on the same words; check each address |
 
 In **Rebuild**, the review is a checklist in the left panel. Unchecked items show as warnings in **Checks before export**, and any image without alternative text is an error that blocks export. **Compare with original** shows the source page with the selected block outlined.
 
@@ -140,7 +140,7 @@ The page content is only ever wrapped, never changed. The tests confirm this by 
 **Rebuild**
 
 - The original's look is not kept.
-- Links become plain text. Nested lists are flattened. Footnotes become ordinary paragraphs where they sit.
+- Links in tables and image captions become plain text. Nested lists are flattened. Footnotes become ordinary paragraphs where they sit.
 - Fonts cover Latin scripts only; other characters are flagged before export.
 
 **Tag in place**
@@ -191,7 +191,7 @@ Quality of the analysis is the part most worth testing with your own documents. 
 ## 9. Next steps
 
 - OCR for scanned pages
-- links in the editor, so Rebuild keeps them
+- links in table cells and captions
 - saving tag-in-place work as a draft
 - splitting a text operator between table cells in tag in place
 - nested lists

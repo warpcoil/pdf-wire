@@ -100,7 +100,7 @@ function renderBlock(b) {
     ta.value = b.text; applyTextStyle(ta, b);
     ta.addEventListener('input', () => { b.text = ta.value.replace(/\n/g, ' '); autosize(ta); changed('text'); });
     ta.addEventListener('keydown', (e) => textKeys(e, b, ta));
-    w.append(ta);
+    w.append(linkField(ta, b, 0));
   } else if (b.type === 'list') {
     const L = el(['decimal', 'lower-alpha', 'upper-alpha', 'lower-roman', 'upper-roman'].includes(b.marker) ? 'ol' : 'ul', { class: 'ed-list', style: 'list-style-type:' + (b.marker === 'dash' ? '"– "' : b.marker) });
     const st = resolveStyle(b, author.doc); L.style.color = st.color;
@@ -109,7 +109,7 @@ function renderBlock(b) {
       ta.value = it; applyTextStyle(ta, b);
       ta.addEventListener('input', () => { b.items[k] = ta.value.replace(/\n/g, ' '); autosize(ta); changed('text'); });
       ta.addEventListener('keydown', (e) => listKeys(e, b, k, ta));
-      const li = el('li', {}, ta); li.style.fontSize = (st.size * PX) + 'px'; li.style.fontFamily = ta.style.fontFamily;
+      const li = el('li', {}, linkField(ta, b, k)); li.style.fontSize = (st.size * PX) + 'px'; li.style.fontFamily = ta.style.fontFamily;
       L.append(li);
     });
     w.append(L);
@@ -156,6 +156,7 @@ function renderBlock(b) {
   } else if (b.type === 'pagebreak') {
     w.append(el('button', { type: 'button', class: 'pbbtn', 'aria-label': 'Page break' }, el('span', { class: 'pb', 'aria-hidden': 'true' }, 'Page break')));
   }
+  if (LINKABLE(b)) requestAnimationFrame(() => paintLinks(b));
   return w;
 }
 function svgIcon(paths, size) {
@@ -164,18 +165,23 @@ function svgIcon(paths, size) {
   if (size) { s.style.width = size + 'px'; s.style.height = size + 'px'; }
   s.innerHTML = paths; return s;
 }
+const linkKey = (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k';
 function textKeys(e, b, ta) {
+  if (linkKey(e)) { e.preventDefault(); author.lastText = { ta, id: b.id, item: 0 }; linkCommand(); return; }
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
     const before = ta.value.slice(0, ta.selectionStart), after = ta.value.slice(ta.selectionEnd);
-    b.text = before.replace(/\n/g, ' ');
     const nb = makeBlock('paragraph', { text: after.replace(/\n/g, ' ') });
+    const cut = splitLinks(b, nb, ta.selectionStart, ta.selectionEnd);
+    if (cut.length) announce('The link on “' + clip(cut[0].text, 40) + '” was removed, because the block was split inside it.');
+    b.text = before.replace(/\n/g, ' ');
     if (b.type === 'paragraph') nb.style = Object.assign({}, b.style);
     insertAfter(b.id, nb);
     changed('all', { focusId: nb.id, caret: 'start' });
   } else if (e.key === 'Backspace' && ta.value === '' && author.doc.blocks.length > 1) { e.preventDefault(); removeBlock(b.id); }
 }
 function listKeys(e, b, k, ta) {
+  if (linkKey(e)) { e.preventDefault(); author.lastText = { ta, id: b.id, item: k }; linkCommand(); return; }
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
     if (ta.value === '' && k === b.items.length - 1 && b.items.length > 1) {

@@ -94,7 +94,14 @@
     "First floor: study spaces and public computers",
     "Second floor: local history collection"
    ],
-   "style": {}
+   "style": {},
+   "links": [
+    {
+     "text": "local history collection",
+     "url": "https://riverside.example/local-history",
+     "n": 0
+    }
+   ]
   },
   {
    "id": "b8",
@@ -106,10 +113,22 @@
   {
    "id": "b9",
    "type": "paragraph",
-   "text": "Buses stop outside the main entrance on Quay Street. There is step-free access from the street, and the lift reaches every floor.",
+   "text": "Buses stop outside the main entrance on Quay Street. There is step-free access from the street, and the lift reaches every floor. Read our access guide for parking, hearing loops and quiet hours, or email the library team with any question.",
    "style": {
     "font": "literata"
-   }
+   },
+   "links": [
+    {
+     "text": "access guide",
+     "url": "https://riverside.example/visit/access",
+     "n": 0
+    },
+    {
+     "text": "email the library team",
+     "url": "mailto:library@riverside.example",
+     "n": 0
+    }
+   ]
   }
  ]
 }
