@@ -74,7 +74,8 @@ jobs:
           set -eu
           mkdir -p build/.cache
           exec > >(tee build/.cache/verapdf-install.log) 2>&1
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jre-headless unzip >/dev/null
+          export DEBIAN_FRONTEND=noninteractive   # the runner's sudo takes no VAR=value
+          sudo apt-get install -y -qq openjdk-17-jre-headless unzip >/dev/null
           java -version
           cd "$RUNNER_TEMP"
           zip="verapdf-greenfield-$VERAPDF_VERSION-installer.zip"
