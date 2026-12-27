@@ -62,14 +62,17 @@ function renderEditor(opts) {
 }
 function fieldsOf(id) {
   const w = document.querySelector('.blk[data-id="' + id + '"]');
-  return w ? [...w.querySelectorAll('textarea, input, button.imgsel, button.pbbtn')] : [];
+  return w ? [...w.querySelectorAll('textarea, input, .rich, button.imgsel, button.pbbtn')] : [];
 }
 function focusBlock(id, idx, caret) {
   if (author.view !== 'write') { const box = document.querySelector('.pvbox[data-id="' + id + '"]'); if (box) box.focus(); return; }
   const f = fieldsOf(id); if (!f.length) return;
   const t = f[Math.max(0, Math.min(idx || 0, f.length - 1))];
   t.focus();
-  if (caret != null && typeof t.setSelectionRange === 'function') {
+  if (caret != null && t.classList.contains('rich')) {
+    const n = t.textContent.length, pos = caret === 'end' ? n : caret === 'start' ? 0 : Math.min(n, caret);
+    setCaret(t, pos, pos);
+  } else if (caret != null && typeof t.setSelectionRange === 'function') {
     const pos = caret === 'end' ? t.value.length : caret === 'start' ? 0 : caret;
     try { t.setSelectionRange(pos, pos); } catch (e) { /* not a text field */ }
   }
@@ -87,7 +90,7 @@ function renderBlock(b) {
   const w = el('div', { class: 'blk' + (author.sel === b.id ? ' sel' : '') + (author.multi.size > 1 && author.multi.has(b.id) ? ' multi' : ''), 'data-id': b.id });
   w.addEventListener('focusin', () => selectBlock(b.id));
   w.addEventListener('mousedown', (e) => {
-    const inText = e.target.closest('textarea, input');
+    const inText = e.target.closest('textarea, input, .rich');
     if (e.ctrlKey || e.metaKey || (e.shiftKey && !inText)) { if (e.target.closest('.grip')) return; e.preventDefault(); toggleMulti(b.id, e.shiftKey && !e.ctrlKey && !e.metaKey); return; }
     if (author.multi.size && !e.target.closest('.grip')) clearMulti();
     if (e.target === w) selectBlock(b.id);
@@ -95,21 +98,17 @@ function renderBlock(b) {
   w.append(el('span', { class: 'gut', 'aria-hidden': 'true' }, el('span', { class: 'selmark' }, '✓'),
     el('span', { class: 'grip', draggable: 'true', title: 'Drag to move. Drop onto another block to combine them.' }, '⠿'), chip(tag)));
   if (b.type === 'heading' || b.type === 'paragraph') {
-    const ta = el('textarea', { class: 'tx', rows: '1',
-      'aria-label': b.type === 'heading' ? 'Heading level ' + b.level : 'Paragraph', placeholder: b.type === 'heading' ? 'Heading text' : 'Type a paragraph' });
-    ta.value = b.text; applyTextStyle(ta, b);
-    ta.addEventListener('input', () => { b.text = ta.value.replace(/\n/g, ' '); autosize(ta); changed('text'); });
-    ta.addEventListener('keydown', (e) => textKeys(e, b, ta));
-    w.append(linkField(ta, b, 0));
+    const f = richField(b, 0, { 'aria-label': b.type === 'heading' ? 'Heading level ' + b.level : 'Paragraph', 'data-placeholder': b.type === 'heading' ? 'Heading text' : 'Type a paragraph' },
+      (e, g) => textKeys(e, b, g));
+    applyTextStyle(f, b);
+    w.append(f);
   } else if (b.type === 'list') {
     const L = el(['decimal', 'lower-alpha', 'upper-alpha', 'lower-roman', 'upper-roman'].includes(b.marker) ? 'ol' : 'ul', { class: 'ed-list', style: 'list-style-type:' + (b.marker === 'dash' ? '"– "' : b.marker) });
     const st = resolveStyle(b, author.doc); L.style.color = st.color;
     b.items.forEach((it, k) => {
-      const ta = el('textarea', { class: 'tx', rows: '1', 'aria-label': 'List item ' + (k + 1) + ' of ' + b.items.length, placeholder: 'List item' });
-      ta.value = it; applyTextStyle(ta, b);
-      ta.addEventListener('input', () => { b.items[k] = ta.value.replace(/\n/g, ' '); autosize(ta); changed('text'); });
-      ta.addEventListener('keydown', (e) => listKeys(e, b, k, ta));
-      const li = el('li', {}, linkField(ta, b, k)); li.style.fontSize = (st.size * PX) + 'px'; li.style.fontFamily = ta.style.fontFamily;
+      const f = richField(b, k, { 'aria-label': 'List item ' + (k + 1) + ' of ' + b.items.length, 'data-placeholder': 'List item' }, (e, g) => listKeys(e, b, k, g));
+      applyTextStyle(f, b);
+      const li = el('li', {}, f); li.style.fontSize = (st.size * PX) + 'px'; li.style.fontFamily = f.style.fontFamily;
       L.append(li);
     });
     w.append(L);
@@ -125,25 +124,25 @@ function renderBlock(b) {
     }
     w.append(btn);
     if (b.showCaption) {
-      const ta = el('textarea', { class: 'tx cap', rows: '1', 'aria-label': 'Image caption', placeholder: 'Caption' });
-      ta.value = b.caption;
-      ta.addEventListener('input', () => { b.caption = ta.value.replace(/\n/g, ' '); autosize(ta); changed('text'); });
-      w.append(ta);
+      const f = richField(b, 0, { 'aria-label': 'Image caption', 'data-placeholder': 'Caption' }, (e) => { if (e.key === 'Enter') e.preventDefault(); });
+      f.classList.add('cap'); w.append(f);
     }
   } else if (b.type === 'table') {
     ensureFace(author.doc.font);
     const t = el('table', { class: 'ed-table', style: 'font-size:' + ((b.size || 10) * PX) + 'px;font-family:\'' + FACE[author.doc.font] + '\',system-ui,sans-serif' });
-    if (b.caption.trim()) t.append(el('caption', {}, b.caption));
+    if (b.caption.trim()) t.append(el('caption', {}, richField(b, 0, { 'aria-label': 'Table caption' }, (e) => { if (e.key === 'Enter') e.preventDefault(); })));
     const tb = el('tbody');
     b.rows.forEach((row, r) => {
       const tr = el('tr');
       row.forEach((cell, c) => {
         const isH = (b.headerRow && r === 0) || (b.headerCol && c === 0);
-        const inp = el('input', { type: 'text', 'aria-label': (isH ? 'Header cell, ' : 'Cell, ') + 'row ' + (r + 1) + ', column ' + (c + 1) });
-        inp.value = cell;
-        inp.addEventListener('input', () => { b.rows[r][c] = inp.value; changed('text'); });
+        const inp = richField(b, 1 + r * row.length + c, { 'aria-label': (isH ? 'Header cell, ' : 'Cell, ') + 'row ' + (r + 1) + ', column ' + (c + 1) }, (e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          const g = r + 1 < b.rows.length && fieldAt(b.id, 1 + (r + 1) * row.length + c); if (g) { g.focus(); setCaret(g, g.textContent.length, g.textContent.length); }
+        });
+        inp.classList.add('cell');
         inp.addEventListener('focus', () => { const was = author.cell; author.cell = { id: b.id, r, c }; if (author.sel === b.id && (!was || was.id !== b.id || was.r !== r || was.c !== c)) updateCellTools(b); });
-        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (r + 1 < b.rows.length) focusBlock(b.id, (r + 1) * row.length + c); } });
         const cellEl = isH ? el('th', { scope: (b.headerRow && r === 0) ? 'col' : 'row' }, inp) : el('td', {}, inp);
         if (isH && b.headerFill) cellEl.style.background = b.headerFill;
         else if (b.stripes && r % 2 === (b.headerRow ? 0 : 1)) cellEl.style.background = '#F1F3F6';
@@ -156,7 +155,6 @@ function renderBlock(b) {
   } else if (b.type === 'pagebreak') {
     w.append(el('button', { type: 'button', class: 'pbbtn', 'aria-label': 'Page break' }, el('span', { class: 'pb', 'aria-hidden': 'true' }, 'Page break')));
   }
-  if (LINKABLE(b)) requestAnimationFrame(() => paintLinks(b));
   return w;
 }
 function svgIcon(paths, size) {
@@ -165,34 +163,32 @@ function svgIcon(paths, size) {
   if (size) { s.style.width = size + 'px'; s.style.height = size + 'px'; }
   s.innerHTML = paths; return s;
 }
-const linkKey = (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k';
-function textKeys(e, b, ta) {
-  if (linkKey(e)) { e.preventDefault(); author.lastText = { ta, id: b.id, item: 0 }; linkCommand(); return; }
+/* Enter splits the block at the selection; Backspace in an empty block deletes it */
+function textKeys(e, b, f) {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
-    const before = ta.value.slice(0, ta.selectionStart), after = ta.value.slice(ta.selectionEnd);
-    const nb = makeBlock('paragraph', { text: after.replace(/\n/g, ' ') });
-    const cut = splitLinks(b, nb, ta.selectionStart, ta.selectionEnd);
+    const c = caretOf(f) || { s: b.text.length, e: b.text.length };
+    const nb = makeBlock('paragraph', { text: '' });
+    const cut = splitAnchors(b, nb, c.s, c.e);
     if (cut.length) announce('The link on “' + clip(cut[0].text, 40) + '” was removed, because the block was split inside it.');
-    b.text = before.replace(/\n/g, ' ');
     if (b.type === 'paragraph') nb.style = Object.assign({}, b.style);
     insertAfter(b.id, nb);
     changed('all', { focusId: nb.id, caret: 'start' });
-  } else if (e.key === 'Backspace' && ta.value === '' && author.doc.blocks.length > 1) { e.preventDefault(); removeBlock(b.id); }
+  } else if (e.key === 'Backspace' && richValue(f) === '' && author.doc.blocks.length > 1) { e.preventDefault(); removeBlock(b.id); }
 }
-function listKeys(e, b, k, ta) {
-  if (linkKey(e)) { e.preventDefault(); author.lastText = { ta, id: b.id, item: k }; linkCommand(); return; }
+function listKeys(e, b, k, f) {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
-    if (ta.value === '' && k === b.items.length - 1 && b.items.length > 1) {
+    if (richValue(f) === '' && k === b.items.length - 1 && b.items.length > 1) {
       b.items.pop(); const nb = makeBlock('paragraph'); insertAfter(b.id, nb); changed('all', { focusId: nb.id }); return;
     }
-    const before = ta.value.slice(0, ta.selectionStart), after = ta.value.slice(ta.selectionEnd);
-    b.items[k] = before; b.items.splice(k + 1, 0, after);
+    const c = caretOf(f) || { s: b.items[k].length, e: b.items[k].length };
+    const cut = splitItem(b, k, c.s, c.e);
+    if (cut.length) announce('The link on “' + clip(cut[0].text, 40) + '” was removed, because the item was split inside it.');
     changed('sheet', { focusId: b.id, field: k + 1, caret: 'start' });
-  } else if (e.key === 'Backspace' && ta.value === '') {
+  } else if (e.key === 'Backspace' && richValue(f) === '') {
     e.preventDefault();
-    if (b.items.length > 1) { b.items.splice(k, 1); changed('sheet', { focusId: b.id, field: Math.max(0, k - 1), caret: 'end' }); }
+    if (b.items.length > 1) { removeItem(b, k); changed('sheet', { focusId: b.id, field: Math.max(0, k - 1), caret: 'end' }); }
     else removeBlock(b.id);
   }
 }

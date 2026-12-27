@@ -67,7 +67,7 @@ The screen has six areas.
 - **Toolbar,** in labelled groups:
   - **History:** **Undo** and **Redo**
   - **Insert:** **Heading** (with a level picker), **Paragraph**, **List**, **Image**, **Table** and **Page break**. Select a button to add the block after the current one, or drag it to where you want it on the page.
-  - **Text:** font, size, **Bold** and **Italic** for the selected block, and **Link**
+  - **Text:** font and size for the selected block; **Bold**, **Italic** and **Link** for the selected words (Bold and Italic apply to the whole block when no words are selected)
   - **Arrange:** **Combine**, **Move up**, **Move down** and **Delete**
 - **Outline (left):** your headings in order. Select one to jump to it. The outline also becomes the PDF's bookmarks.
 - **Document (centre):** your content as a list of blocks. A coloured tag to the left of each block shows what it will be in the PDF, for example H1, P, L, Figure or Table.
@@ -96,17 +96,23 @@ Select **Paragraph** and type.
 - **Enter** starts a new paragraph. If the cursor is in the middle of the text, the text after it moves into the new paragraph.
 - **Backspace** in an empty paragraph deletes it.
 
+### Bold and italic words
+
+Select words in any text, including table cells and captions, and press **Ctrl+B** for bold or **Ctrl+I** for italic (**⌘B**, **⌘I** on a Mac), or select **B** or **I** in the toolbar. Press it again to switch it off. With no words selected, **B** and **I** apply to the whole block, as does **Style** in the properties panel; that also clears bold or italic set on single words.
+
+Words in a bold heading or a header cell can be made regular the same way. In the PDF, each word is set in the font's real bold or italic.
+
+Use bold and italic for emphasis, not structure: a bold line is not a heading for screen readers. Make it a heading instead.
+
 ### Links
 
-1. Select the words to link in a heading, paragraph or list item.
+1. Select the words to link: in a heading, paragraph, list item, table cell or caption.
 2. Select **Link** in the toolbar (the chain icon), or press **Ctrl+K** (**⌘K** on a Mac).
 3. Type where the link goes in the properties panel, for example `riverside.example/visit` or `library@riverside.example`. `https://` or `mailto:` is added for you.
 
 Linked words are underlined on a blue tint. To change a link's address, put the cursor in its words and press **Ctrl+K** again, or select the block and edit it in the properties panel. **Remove link** takes it off; the words stay.
 
-Link the words that say where the link goes, such as "access guide", not "click here": people using screen readers often hear links out of context. A link stays with its words when you type elsewhere, split a paragraph or combine blocks. If you delete or change the linked words themselves, **Checks before export** shows an error until you add the link again or remove it.
-
-Links can't be added to table cells or captions yet.
+Link the words that say where the link goes, such as "access guide", not "click here": people using screen readers often hear links out of context. A link stays with its words when you type in or around it, split a paragraph or combine blocks. Deleting all its words removes the link. If its words are lost another way, for example when a table changes, **Checks before export** shows an error until you add the link again or remove it.
 
 ### Lists
 
@@ -192,14 +198,14 @@ The panel shows the properties of the selected block. Changes apply immediately.
 | --- | --- |
 | Font | **Document default**, or any of the 20 bundled families, grouped as sans serif, serif and monospaced. A one-line description appears under the picker. |
 | Size (pt) | 7 to 72. Headings default to 24, 18, 15, 13, 12 and 11 pt for H1 to H6; other text defaults to 11 pt. |
-| Style | **B** (bold) and **I** (italic) toggle buttons. Headings are bold by default. |
+| Style | **B** (bold) and **I** (italic) toggle buttons for the whole block. Headings are bold by default. Bold or italic on single words is set in the text (see [Bold and italic words](#bold-and-italic-words)). |
 | Colour | Colour picker. The contrast against the white page is shown next to it, with a tick or a cross. Normal text needs 4.5:1; large text (18 pt, or 14 pt bold) needs 3:1. |
 | Alignment | Left, Centre or Right. |
 | Line spacing | Tight (1.15), Snug (1.25), Normal (1.45), Relaxed (1.6) or Double (2.0). |
 
 Size, weight and colour are visual only. Screen readers use the **heading level**, so make headings real headings rather than large bold paragraphs.
 
-### Links (headings, paragraphs and lists)
+### Links (any block with text)
 
 Each link in the block, with its words, its address and **Remove link**. A link whose words are no longer in the text is marked.
 
@@ -382,7 +388,9 @@ The content opens in the editor as ordinary blocks, and a **Remediation review**
 - **Check the table on page N**: check every value is in the right cell, and the header cells. Fix it with the table tools in the properties panel (see [Tables](#tables)).
 - **Check the heading levels**: they were worked out from text size. Change any that are wrong with **Type** in the properties panel.
 - **Check the title and language**: select it to open document settings
-- **Check the links**: the original's links are kept, on the same words. Check each address in the properties panel. Any link whose words weren't found, for example one in a table, is listed so you can add it again.
+- **Check the links**: the original's links are kept, on the same words, including in tables and captions. Check each address in the properties panel. Any link whose words weren't found, for example one inside an image, is listed so you can add it again.
+
+Bold and italic words in the original's paragraphs, lists, tables and captions are kept too.
 - layout warnings, such as more than one column
 
 Select an item to go to it, and **Mark as checked** when you're happy. Unchecked items appear as warnings in **Checks before export**. **Compare with original** shows the original page with the selected block outlined. It is only available while the original is open; the review list itself is saved with the draft.
@@ -409,6 +417,7 @@ The original pages are shown with every tag drawn over them, numbered in reading
 - **Combining tags:** select two or more and choose **Combine**, or drag one tag in the list onto the middle of another. Tags on different pages can't be combined yet.
 - **Drag** a tag by its grip in the **Structure** list to change the reading order within its page.
 - **Document:** the title and the language. Both are required.
+- **Saving:** your tagging is kept in this browser as you work, with the PDF. To continue later, select **Continue tagging** on the home screen. **Save draft** saves it as a `.pwj` file with the PDF inside, which you can open on another computer with **Open**. Only one tagging is kept in the browser: starting another replaces it, so save a draft first if you need both. **Discard** on the home screen removes it.
 - **Before writing:** what still needs doing (writing is blocked until there is a title, a language, alternative text on every figure and at least one H1 heading), and whether the file can claim PDF/UA. It can't when the original's fonts aren't embedded or it has form fields or scanned pages.
 
 Select **Write tagged PDF**. The file is written, read back and checked, and the result is shown. Select **Download tagged PDF**, or **View its tags** to inspect it in the checking view; **Back to tagging** returns to where you were.
@@ -423,7 +432,9 @@ The app works with a keyboard alone. Every control is reachable with **Tab**, an
 | --- | --- | --- |
 | Heading or paragraph | Enter | Start a new paragraph (splits the text at the cursor) |
 | Heading or paragraph | Backspace in an empty block | Delete the block |
-| Heading, paragraph or list item | Ctrl+K (⌘K on a Mac) | Link the selected words, or edit the link at the cursor |
+| Any text | Ctrl+K (⌘K on a Mac) | Link the selected words, or edit the link at the cursor |
+| Any text | Ctrl+B / Ctrl+I (⌘ on a Mac) | Bold / italic for the selected words, or for the whole block when none are selected |
+| Any text | Ctrl+Z / Ctrl+Shift+Z | Undo / redo, the same steps as the toolbar's |
 | List item | Enter | New item; on an empty last item, end the list |
 | List item | Backspace in an empty item | Remove the item |
 | Table cell | Tab / Shift+Tab | Next / previous cell |

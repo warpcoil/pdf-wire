@@ -70,14 +70,32 @@ const linkResults = await page.evaluate(async (draft) => {
     { id: 'h', type: 'heading', level: 1, text: 'A long link', style: {} },
     { id: 'p', type: 'paragraph', text: words.join(' '), style: {}, links: [{ text: words.slice(300, 1100).join(' '), url: 'https://riverside.example/long', n: 0 }] }] });
   const out = [];
-  for (const [key, d] of [['links-sample', draft], ['links-long', long]]) {
+  // words in their own style and links everywhere text can be: exported, then rebuilt from the export
+  const rich = Object.assign({}, draft, { title: 'Rich text test', blocks: [
+    { id: 'h', type: 'heading', level: 1, text: 'Rich text test', style: {} },
+    { id: 'p', type: 'paragraph', text: 'Read this important notice before you visit. Fáilte romhat to everyone, and see the full timetable online.', style: {},
+      fmt: [{ text: 'important notice', n: 0, t: 'b' }, { text: 'Fáilte romhat', n: 0, t: 'i' }], links: [{ text: 'full timetable', url: 'https://riverside.example/timetable', n: 0 }] },
+    { id: 'l', type: 'list', marker: 'disc', items: ['Lending on the ground floor', 'Archives on the second floor'], style: {}, fmt: [{ text: 'Archives', n: 0, t: 'b' }] },
+    { id: 't', type: 'table', rows: [['Service', 'Where'], ['Room booking', 'Book a room online'], ['Archives', 'Second floor, bold and italic']], headerRow: true, headerCol: false,
+      caption: 'Library services (see all services)', size: 10, headerFill: '', stripes: false, repeatHeader: true, style: {},
+      links: [{ text: 'all services', url: 'https://riverside.example/services', n: 0 }, { text: 'Book a room', url: 'https://riverside.example/rooms', n: 0 }],
+      fmt: [{ text: 'bold and italic', n: 0, t: 'b' }, { text: 'bold and italic', n: 0, t: 'i' }] }] });
+  for (const [key, d] of [['links-sample', draft], ['links-long', long], ['rich-text', rich]]) {
     const o = await buildPdf(d);
     const { C } = await auditBytes(o.bytes.slice());
     const task = pdfjsLib.getDocument({ data: o.bytes.slice() }), doc = await task.promise, ann = [];
     for (let i = 1; i <= doc.numPages; i++) for (const a of await (await doc.getPage(i)).getAnnotations()) if (a.subtype === 'Link') ann.push({ page: i, url: a.url || a.unsafeUrl || '' });
     await task.destroy();
     let s = ''; for (let i = 0; i < o.bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, o.bytes.subarray(i, i + 0x8000));
-    out.push({ key, bytes: o.bytes.length, b64: btoa(s), ann, errors: C.findings.filter((f) => f.severity === 'error').map((f) => f.title) });
+    const fonts = [...new Set((s.match(/\/BaseFont \/[A-Z]{6}\+[A-Za-z0-9-]+/g) || []).map((x) => x.split('+')[1]))];
+    let rebuilt = null;
+    if (key === 'rich-text') {             // rebuild the export: the marks and links should come back on the same words
+      const M = window.__app.remediate, pdf = await pdfjsLib.getDocument({ data: o.bytes.slice(), isEvalSupported: false }).promise;
+      const X = await M.extractPdf(pdf), R = M.analyseLayout(X); M.remSource.X = X; M.remSource.renders = new Map();
+      const r = await M.rebuildFromAnalysis('rich.pdf', X, R, null);
+      rebuilt = { fmt: r.blocks.flatMap((x) => (x.fmt || []).map((m) => m.t + ':' + m.text)), links: r.blocks.flatMap((x) => (x.links || []).map((L) => L.url)) };
+    }
+    out.push({ key, bytes: o.bytes.length, b64: btoa(s), ann, fonts, rebuilt, errors: C.findings.filter((f) => f.severity === 'error').map((f) => f.title) });
   }
   return out;
 }, draft);
@@ -95,12 +113,24 @@ for (const r of results) {
 for (const r of linkResults) {
   writeFileSync(join(outDir, r.key + '.pdf'), Buffer.from(r.b64, 'base64'));
   const urls = r.ann.map((a) => a.url), pages = new Set(r.ann.map((a) => a.page));
+  const has = (...u) => u.every((x) => urls.includes(x));
   const want = r.key === 'links-sample'
-    ? urls.length === 3 && urls.includes('mailto:library@riverside.example') && urls.includes('https://riverside.example/visit/access') && urls.includes('https://riverside.example/local-history')
+    ? urls.length === 4 && has('mailto:library@riverside.example', 'https://riverside.example/visit/access', 'https://riverside.example/local-history', 'https://riverside.example/holidays')
+    : r.key === 'rich-text' ? urls.length === 3 && has('https://riverside.example/timetable', 'https://riverside.example/services', 'https://riverside.example/rooms')
     : urls.length >= 2 && pages.size === urls.length && urls.every((u) => u === 'https://riverside.example/long');
   if (!want) r.errors.push('unexpected link annotations: ' + JSON.stringify(r.ann));
+  if (r.key !== 'links-long') {
+    const need = r.key === 'rich-text' ? ['Regular', 'Bold', 'Italic', 'BoldItalic'] : ['Regular', 'Bold', 'Italic'];
+    const missing = need.filter((v) => !r.fonts.some((f) => f.endsWith('-' + v)));
+    if (missing.length) r.errors.push('bold or italic words not set in their font (missing ' + missing.join(', ') + '): ' + r.fonts.join(' '));
+  }
+  if (r.rebuilt) {
+    const lostMarks = ['b:important notice', 'i:Fáilte romhat', 'b:Archives', 'b:bold and italic', 'i:bold and italic'].filter((m) => !r.rebuilt.fmt.includes(m));
+    const lostLinks = ['https://riverside.example/timetable', 'https://riverside.example/services', 'https://riverside.example/rooms'].filter((u) => !r.rebuilt.links.includes(u));
+    if (lostMarks.length || lostLinks.length) r.errors.push('rebuilding the export lost ' + [...lostMarks, ...lostLinks].join(', ') + ' (kept: ' + JSON.stringify(r.rebuilt) + ')');
+  }
   if (r.errors.length) failed++;
-  console.log(`${r.errors.length ? 'FAIL' : 'pass'}  ${r.key.padEnd(15)} ${String(r.bytes).padStart(7)} bytes  ${r.errors.length ? r.errors.join('; ') : r.ann.length + ' link annotations on ' + pages.size + ' page(s)'}`);
+  console.log(`${r.errors.length ? 'FAIL' : 'pass'}  ${r.key.padEnd(15)} ${String(r.bytes).padStart(7)} bytes  ${r.errors.length ? r.errors.join('; ') : r.ann.length + ' link annotations on ' + pages.size + ' page(s)' + (r.rebuilt ? '; bold, italic and links kept by Rebuild' : '')}`);
 }
 if (pageErrors.length) { console.log('page errors:', pageErrors); failed++; }
 const fontsReady = await (async () => { const b = await chromium.launch(); const p = await b.newPage();

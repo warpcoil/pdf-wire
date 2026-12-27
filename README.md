@@ -7,13 +7,20 @@ A web application for creating PDFs that conform to **WCAG 2.2 AA** and **PDF/UA
 
 Most PDF tools treat accessibility as a clean-up step after the document is finished. This editor works the other way round: the document's structure (headings, lists, tables, images with alternative text) is built as you write. Every export is re-checked, and a PDF is only released when it passes.
 
-> **Status:** test build 9. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
+> **Status:** test build 10. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
 
 The project website, [pdfwire.com](https://pdfwire.com), is a WordPress site. Its theme and pages are in [`wordpress/`](wordpress/README.md).
 
 ## Features
 
-### New in test build 9
+### New in test build 10
+
+- **Bold and italic words.** Select words and press **Ctrl+B** or **Ctrl+I** (**⌘B**, **⌘I** on a Mac), or use **B** and **I** in the toolbar. With no words selected they apply to the whole block, as before. Each word is set in the font's real bold or italic in the PDF.
+- **Links everywhere text can go:** table cells, table captions and image captions as well as headings, paragraphs and lists.
+- **Rebuild keeps bold and italic words** and links in tables and captions, so less needs redoing after a rebuild.
+- **Tag in place keeps your work.** Tagging is kept in the browser as you go: close the tab and continue from the home screen. **Save draft** saves it as a `.pwj` file with the PDF inside, to continue on another computer.
+
+### Test build 9
 
 - **Links.** Select words in a heading, paragraph or list and choose **Link** in the toolbar, or press **Ctrl+K** (**⌘K** on a Mac), then type where it goes: a web address or an email address. Links are underlined in link colour in the PDF, and each one is tagged, with a description, so screen readers announce it. A link that runs across a page break works on both pages.
 - **Rebuild keeps links.** When an existing PDF is rebuilt, its links stay on the same words.
@@ -164,8 +171,8 @@ Copyright notices and the full licence text are shown in the app under **Font li
 ## Limitations
 
 - **Existing PDFs** can be checked and remediated, but not edited directly. Remediation has its own limits: see [docs/REMEDIATION.md](docs/REMEDIATION.md#7-limitations).
-- **Formatting** such as bold, italic and font applies to a whole block, not to individual words.
-- **Links** can be added to headings, paragraphs and lists, but not yet to table cells or captions.
+- **Fonts and sizes** apply to a whole block; bold, italic and links can be on single words.
+- **No underline** or colour on single words: a link is the only underlined text.
 - **No** footnotes, form fields or multi-level lists yet.
 - **Fonts** cover Latin scripts only. Characters a font can't display are flagged before export.
 - **Images** are converted to JPEG, so transparent areas become white.

@@ -50,6 +50,7 @@ function updateToolbar() {
     bold.setAttribute('aria-pressed', st.bold ? 'true' : 'false');
     ital.setAttribute('aria-pressed', st.italic ? 'true' : 'false');
   } else { size.value = ''; bold.setAttribute('aria-pressed', 'false'); ital.setAttribute('aria-pressed', 'false'); }
+  updateFormatButtons();
   const i = blockIndex(author.sel), single = ids.length <= 1;
   $('#moveUpBtn').disabled = !single || i <= 0;
   $('#moveDownBtn').disabled = !single || i < 0 || i >= author.doc.blocks.length - 1;
@@ -60,13 +61,16 @@ function updateToolbar() {
 }
 function styleSelected(k, v) {
   const bs = selectedIds().map(findBlock).filter(isTexty);
-  bs.forEach((b) => { if (v == null || v === '') delete b.style[k]; else b.style[k] = v; });
+  bs.forEach((b) => { if (v == null || v === '') delete b.style[k]; else b.style[k] = v; dropMarks(b, k); });
   changed('sheet'); renderProps(); updateToolbar();
 }
 $('#tbFont').addEventListener('change', (e) => { styleSelected('font', e.target.value || null); refocus('tbFont'); });
 $('#tbSize').addEventListener('change', (e) => { const v = parseFloat(e.target.value); if (!isNaN(v)) styleSelected('size', Math.min(72, Math.max(7, v))); refocus('tbSize'); });
-$('#tbBold').addEventListener('click', () => { const on = $('#tbBold').getAttribute('aria-pressed') !== 'true'; styleSelected('bold', on); refocus('tbBold'); });
-$('#tbItalic').addEventListener('click', () => { const on = $('#tbItalic').getAttribute('aria-pressed') !== 'true'; styleSelected('italic', on); refocus('tbItalic'); });
+/* B and I: the selected words, or the whole block (see formatCommand). Pressing them with the
+   mouse leaves the focus, and the selection, in the text. */
+['tbBold', 'tbItalic', 'tbLink'].forEach((id) => $('#' + id).addEventListener('mousedown', (e) => { if (document.activeElement && document.activeElement.classList.contains('rich')) e.preventDefault(); }));
+$('#tbBold').addEventListener('click', () => { const inText = document.activeElement && document.activeElement.classList.contains('rich'); formatCommand('b'); if (!inText) refocus('tbBold'); });
+$('#tbItalic').addEventListener('click', () => { const inText = document.activeElement && document.activeElement.classList.contains('rich'); formatCommand('i'); if (!inText) refocus('tbItalic'); });
 $('#tbLink').addEventListener('click', linkCommand);
 $('#moveUpBtn').addEventListener('click', () => { moveBlock(-1); refocus('moveUpBtn'); });
 $('#moveDownBtn').addEventListener('click', () => { moveBlock(1); refocus('moveDownBtn'); });
@@ -97,7 +101,7 @@ function doCombine(ids, key) {
   const first = bs[0];
   key = key || typeKey(first);
   const out = combinedText(bs, key);
-  const links = carryLinks(bs);
+  const anchors = carryAnchors(bs);
   if (key === 'list') {
     first.marker = first.type === 'list' ? first.marker : (bs.find((b) => b.type === 'list') || {}).marker || 'disc';
     first.type = 'list'; first.items = out; delete first.text; delete first.level;
@@ -106,7 +110,7 @@ function doCombine(ids, key) {
     first.text = out;
     if (key === 'p') { first.type = 'paragraph'; delete first.level; } else { first.type = 'heading'; first.level = +key.slice(1); }
   }
-  if (links.length) first.links = links; else delete first.links;
+  putAnchors(first, anchors);
   const srcs = bs.map((b) => b.src).filter(Boolean);
   if (srcs.length > 1 && srcs.every((s) => s.page === srcs[0].page)) first.src = { page: srcs[0].page, rect: srcs.reduce((r, s) => union(r, s.rect), srcs[0].rect.slice()) };
   const gone = new Set(bs.slice(1).map((b) => b.id));

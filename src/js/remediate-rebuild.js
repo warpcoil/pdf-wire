@@ -69,6 +69,40 @@ function sourceLinks(P, texts, idLists, matched) {
   });
 }
 
+/* Bold and italic words of the original, as marks: a run of text in a weight or style that
+   differs from the text around it (the block's, or a header cell's) is found in the block's
+   text, like a link. Headings are left alone: their weight is a matter of looks. */
+function sourceMarks(P, b, idLists) {
+  if (!P || b.type === 'heading') return;
+  const byId = new Map(P.items.map((it) => [it.id, it])), texts = richTexts(b), anchors = [];
+  idLists.forEach((ids, k) => {
+    const t = texts[k] || '', base = slotBase(b, k); let cursor = 0;
+    for (const id of ids || []) {
+      const it = byId.get(id); if (!it || !/[\p{L}\p{N}]/u.test(it.str)) continue;
+      const s = normText(it.str), at = t.indexOf(s, cursor); if (!s || at < 0) continue;
+      cursor = at + s.length;
+      if (!!it.bold !== base.bold) anchors.push({ t: 'b', k, s: at, e: at + s.length });
+      if (!!it.italic !== base.italic) anchors.push({ t: 'i', k, s: at, e: at + s.length });
+    }
+  });
+  if (!anchors.length) return;
+  // runs separated only by spaces or punctuation become one mark
+  anchors.sort((a, c) => a.k - c.k || (a.t < c.t ? -1 : a.t > c.t ? 1 : 0) || a.s - c.s);
+  const merged = [];
+  for (const a of anchors) {
+    const p = merged[merged.length - 1];
+    if (p && p.k === a.k && p.t === a.t && /^[\s,;:–-]*$/.test(texts[a.k].slice(p.e, a.s))) p.e = Math.max(p.e, a.e); else merged.push(Object.assign({}, a));
+  }
+  setAnchors(b, anchorsOf(b).filter((x) => x.L).concat(merged), unplacedOf(b));
+}
+/* the original's text items behind each of a rebuilt block's texts (see richTexts) */
+function sourceIds(b, s) {
+  if (b.type === 'list') return s.items.map((i) => i.items);
+  if (b.type === 'table') return [[], ...s.rows.flat().map((c) => c.items || [])];
+  if (b.type === 'image') return [s.caption ? s.caption.items || [] : []];
+  return [s.items];
+}
+
 async function rebuildFromAnalysis(name, X, R, progress) {
   const first = X.pages[0] || { w: 595, h: 842 };
   const pageSize = Math.abs(first.w - 612) < Math.abs(first.w - 595.28) ? 'Letter' : 'A4';
@@ -123,9 +157,9 @@ async function rebuildFromAnalysis(name, X, R, progress) {
           (s.headerCol ? 'The first column is marked as headers. ' : '') + 'Check every value is in the right cell, and that the header cells are right.' });
     }
     if (!b) continue;
-    const links = b.type === 'list' ? sourceLinks(X.pages[s.page], b.items, s.items.map((i) => i.items), matched)
-      : b.type === 'heading' || b.type === 'paragraph' ? sourceLinks(X.pages[s.page], [b.text], [s.items], matched) : [];
+    const ids = sourceIds(b, s), links = sourceLinks(X.pages[s.page], richTexts(b), ids, matched);
     if (links.length) { b.links = links; keptLinks += links.length; }
+    sourceMarks(X.pages[s.page], b, ids);
     b.src = src;
     blocks.push(b);
   }
@@ -140,7 +174,7 @@ async function rebuildFromAnalysis(name, X, R, progress) {
   for (const f of R.flags) item({ kind: 'layout', page: f.page, title: f.title, detail: f.detail, flag: f.kind });
   if (keptLinks) item({ kind: 'links', title: 'Check the ' + plural(keptLinks, 'link'), detail: 'Each link is on the same words as in the original. Check the words say where the link goes, and its address, in the properties panel.' });
   const lost = X.pages.flatMap((p) => p.links.filter((l) => l.url && !matched.has(l.id)).map((l) => l.url));
-  if (lost.length) item({ kind: 'links', title: plural(lost.length, 'link') + ' couldn’t be kept', detail: 'Their words weren’t found in the rebuilt text (for example, they were in a table or an image): ' +
+  if (lost.length) item({ kind: 'links', title: plural(lost.length, 'link') + ' couldn’t be kept', detail: 'Their words weren’t found in the rebuilt text (for example, they were in an image): ' +
     [...new Set(lost)].slice(0, 5).join(', ') + '. Select the words and add the link again, or write the address out in the text.' });
   if (X.fontsMissing.length) item({ kind: 'fonts', title: 'The original’s fonts weren’t embedded', detail: 'The rebuilt document uses PDF Wire’s embedded fonts instead (' + X.fontsMissing.slice(0, 4).join(', ') + (X.fontsMissing.length > 4 ? '…' : '') + ').', done: true });
   const removed = R.artifacts.map((a) => ({ page: a.page, text: a.kind === 'image' ? 'Image' : a.text, why: a.why }));
@@ -353,7 +387,7 @@ function replaceWithParagraphs(b, texts) {
   const i = blockIndex(b.id);
   const ps = texts.map((t, k) => [t, k]).filter(([t]) => t.trim()).map(([t, k]) => {
     const p = makeBlock('paragraph', { text: t }); if (b.src) p.src = b.src;
-    if (b.type === 'list' && b.items === texts) { const L = itemLinks(b, k); if (L.length) p.links = L; }
+    if (b.type === 'list' && b.items === texts) slotAnchors(b, k, p);
     return p;
   });
   if (!ps.length) ps.push(makeBlock('paragraph'));
@@ -383,9 +417,9 @@ function joinTools(b) {
   const out = [];
   if ((b.type === 'heading' || b.type === 'paragraph') && next && (next.type === 'paragraph' || next.type === 'heading'))
     out.push(el('button', { type: 'button', class: 'btn', onclick: () => {
-      const links = carryLinks([b, next]);
+      const anchors = carryAnchors([b, next]);
       b.text = joinLines([{ text: b.text }, { text: next.text }]);
-      if (links.length) b.links = links;
+      putAnchors(b, anchors);
       author.doc.blocks.splice(i + 1, 1);
       const rem = author.doc.remediation; if (rem) rem.items.forEach((it) => { if (it.blockId === next.id) it.blockId = b.id; });
       changed('all', { focusId: b.id, caret: 'end' }); announce('Joined with the next block.');

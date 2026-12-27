@@ -48,12 +48,15 @@ function authorRules(d) {
     if (b.type === 'list' && !b.items.some((i) => i.trim())) add('error', 'List has no items', '1.3.1', b.id, 'Type at least one item, or delete the list.');
     const bad = new Set();
     const scan = (s, bold, italic, fam) => canShow(FONTS[fontKey(fam || d.font, bold, italic)], s).forEach((c) => bad.add(c));
-    if (TEXTY(b)) {
-      const st = resolveStyle(b, d);
-      if (b.type === 'list') b.items.forEach((i) => scan(i, st.bold, st.italic, st.font)); else scan(b.text, st.bold, st.italic, st.font);
+    if (RICH(b) && !(b.type === 'image' && !b.showCaption)) {
+      // each character in the style it is set in: the block's, or switched by a bold or italic mark
+      const texts = richTexts(b), fl = resolveMarks(texts, b.fmt, false).flags, fam = TEXTY(b) ? resolveStyle(b, d).font : d.font;
+      texts.forEach((t, k) => {
+        const base = slotBase(b, k), parts = ['', '', '', ''];
+        for (let j = 0; j < t.length; j++) parts[fl[k][j] & 3] += t[j];
+        parts.forEach((s, m) => { if (s) scan(s, base.bold !== !!(m & 1), base.italic !== !!(m & 2), fam); });
+      });
     }
-    if (b.type === 'image' && b.showCaption) scan(b.caption, false, false);
-    if (b.type === 'table') { scan(b.caption, true, false); b.rows.forEach((r, ri) => r.forEach((c, ci) => scan(c, (b.headerRow && ri === 0) || (b.headerCol && ci === 0), false))); }
     if (bad.size) add('error', 'The chosen font can’t show: ' + [...bad].slice(0, 6).join(' '), '1.3.1', b.id, 'These characters would not be readable in the PDF. Replace them or choose another font.');
   }
   linkFindings(d, add);

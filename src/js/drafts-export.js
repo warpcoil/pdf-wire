@@ -8,7 +8,8 @@ async function saveDraftFile() {
     else if (e && e.code !== 'declined') alert('The draft could not be saved here (' + (e.code || 'unavailable') + '). It is still kept in this browser.');
   }
 }
-function draftExtensionBlocked(data) {
+function draftExtensionBlocked(data, base) {
+  base = base || slug(author.doc.title);
   const dlg = $('#exportDialog'), body = $('#exportBody'), foot = $('#exportFoot');
   $('#expTitle').textContent = 'Save draft';
   body.replaceChildren(el('div', { class: 'blocked', role: 'alert' }, icon('warning'), el('span', {},
@@ -17,14 +18,19 @@ function draftExtensionBlocked(data) {
     el('p', { class: 'small' }, 'If you need a file now, you can save the same draft with a .json extension and rename it to .pwj afterwards. The editor opens both.'));
   const note = el('span', { class: 'small muted', 'aria-live': 'polite' });
   const alt = el('button', { type: 'button', class: 'btn', onclick: async () => {
-    try { await saveFile(slug(author.doc.title) + '.pwj.json', data, 'application/json'); note.textContent = 'Saved.'; }
+    try { await saveFile(base + '.pwj.json', data, 'application/json'); note.textContent = 'Saved.'; }
     catch (err) { note.textContent = err && err.code === 'declined' ? 'Download cancelled.' : 'That didn’t work either (' + ((err && err.code) || 'unavailable') + ').'; }
   } }, 'Save as .json instead');
   foot.replaceChildren(alt, note, el('button', { type: 'button', class: 'btn push', onclick: () => dlg.close() }, 'Close'));
   dlg.showModal(); alt.focus();
 }
 async function openDraftFile(file) {
-  try { const d = JSON.parse(await file.text()); if (!validDraft(d)) throw new Error('not a draft'); openDraft(d); }
+  try {
+    const d = JSON.parse(await file.text());
+    if (d && d.format === 'pwj-tag') { openTagDraft(d); return; }
+    if (!validDraft(d)) throw new Error('not a draft');
+    openDraft(d);
+  }
   catch (e) { showError('“' + file.name + '” is not a .pwj draft saved by this editor.'); }
 }
 

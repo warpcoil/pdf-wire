@@ -39,21 +39,38 @@ const glyphOf = (font, cp) => font.cmap[cp];
 function canShow(font, s) { const bad = new Set(); for (const ch of String(s || '')) { const cp = ch.codePointAt(0); if (cp >= 32 && glyphOf(font, cp) == null) bad.add(ch); } return bad; }
 function measure(font, s, size) { let w = 0; for (const ch of s) { const g = glyphOf(font, ch.codePointAt(0)) ?? glyphOf(font, 63); w += font.widths[g] || 0; } return w * size / 1000; }
 const normText = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-/* lines of normalised text, each with the offset it starts at (so links can be found in it) */
-function wrapLines(font, text, size, maxW) {
-  const out = []; let line = '', ls = 0, pos = 0;
-  for (const w of text ? text.split(' ') : []) {
-    const ws = pos; pos += w.length + 1;
-    if (!w) continue;
-    const cand = line ? line + ' ' + w : w;
-    if (measure(font, cand, size) <= maxW) { if (!line) ls = ws; line = cand; continue; }
-    if (line) out.push({ s: line, start: ls });
-    if (measure(font, w, size) <= maxW) { line = w; ls = ws; continue; }
-    let part = '', ps = ws, k = ws;
-    for (const ch of w) { if (part && measure(font, part + ch, size) > maxW) { out.push({ s: part, start: ps }); part = ch; ps = k; } else part += ch; k += ch.length; }
-    line = part; ls = ps;
+/* the width of each character (UTF-16 index) of a text, in the font each one is set in */
+function charWidths(text, fontAt, size) {
+  const cw = new Float64Array(text.length + 1);
+  for (let i = 0; i < text.length;) {
+    const cp = text.codePointAt(i), f = fontAt(i), g = glyphOf(f, cp) ?? glyphOf(f, 63);
+    cw[i] = (f.widths[g] || 0) * size / 1000; i += cp > 0xffff ? 2 : 1;
   }
-  if (line) out.push({ s: line, start: ls });
+  return cw;
+}
+/* lines of normalised text, each with the offset it starts at (so links and marks can be found in
+   it). cw: per-character widths when words are set in different fonts (bold or italic words). */
+function wrapLines(font, text, size, maxW, cw) {
+  cw = cw || charWidths(text, () => font, size);
+  const pre = new Float64Array(text.length + 1);
+  for (let i = 0; i < text.length; i++) pre[i + 1] = pre[i] + cw[i];
+  const wd = (a, z) => pre[z] - pre[a];
+  const out = [], push = (a, z) => out.push({ s: text.slice(a, z), start: a });
+  let ls = -1, le = -1;
+  const breakWord = (a, z) => {        // a word wider than the line: break it between characters
+    let ps = a;
+    for (let k = a; k < z;) { const n = text.codePointAt(k) > 0xffff ? 2 : 1; if (k > ps && wd(ps, k + n) > maxW) { push(ps, k); ps = k; } k += n; }
+    ls = ps; le = z;
+  };
+  for (let i = 0; i < text.length;) {
+    let j = text.indexOf(' ', i); if (j < 0) j = text.length;
+    if (j > i) {
+      if (ls >= 0 && wd(ls, j) <= maxW) le = j;
+      else { if (ls >= 0) push(ls, le); if (wd(i, j) <= maxW) { ls = i; le = j; } else breakWord(i, j); }
+    }
+    i = j + 1;
+  }
+  if (ls >= 0) push(ls, le);
   return out;
 }
 const wrapText = (font, text, size, maxW) => wrapLines(font, normText(text), size, maxW).map((l) => l.s);
@@ -81,6 +98,23 @@ function resolveLinks(texts, links, norm) {
   runs.forEach((rs) => rs.sort((a, b) => a.start - b.start));
   return { runs, missing };
 }
+/* Bold and italic on words: b.fmt = [{ text, n, t: 'b' | 'i' }], anchored to their words like
+   links. A mark switches its words from the style around them: bold words in a regular
+   paragraph, or regular words in a bold heading. Returns, for each text, a flag per character
+   (1: bold switched, 2: italic switched), and the marks whose words weren't found. */
+function resolveMarks(texts, fmt, norm) {
+  const flags = texts.map((t) => new Uint8Array(t.length)), missing = [];
+  for (const m of fmt || []) {
+    const needle = norm ? normText(m.text) : String(m.text || ''), bit = m.t === 'i' ? 2 : 1;
+    let hit = false;
+    if (needle) occurrences(texts, needle, (i, at, k) => { if (k !== (m.n || 0)) return false; for (let j = at; j < at + needle.length; j++) flags[i][j] |= bit; hit = true; return true; });
+    if (!hit) missing.push(m);
+  }
+  return { flags, missing };
+}
+const fkAt = (st, fl, i) => fontKey(st.font, st.bold !== !!(fl && fl[i] & 1), st.italic !== !!(fl && fl[i] & 2));
+/* lines of a text whose words may be in different fonts */
+const setLines = (t, fl, st, maxW) => wrapLines(null, t, st.size, maxW, charWidths(t, (i) => FONTS[fkAt(st, fl, i)], st.size));
 const LINK_HEX = '#1A4DB3';
 const asciiUri = (u) => String(u).replace(/[^\x21-\x7E]/g, (c) => encodeURIComponent(c));
 function resolveStyle(b, d) {
@@ -139,56 +173,69 @@ async function buildPdf(d, opts) {
   }
   const rect = (b, page, x0, y0, x1, y1, kind, extra) => rects.push(Object.assign({ blockId: b.id, page: page.index, x0, y0, x1, y1, kind }, extra || {}));
 
-  // lns: strings, or { s, start } from wrapLines when runs (links) are given
-  function flowText(b, elem, tag, lns, st, x0, width, runs) {
-    const fk = fontKey(st.font, st.bold, st.italic), f = FONTS[fk], lead = st.size * st.lh;
-    const linkEls = new Map();
-    const segsOf = (ln) => {
-      if (typeof ln === 'string') return [{ t: ln, run: null }];
-      const a = ln.start, z = a + ln.s.length, out = []; let p = a;
-      for (const r of runs || []) {
-        if (r.end <= a || r.start >= z) continue;
-        const s0 = Math.max(a, r.start), e0 = Math.min(z, r.end);
-        if (s0 > p) out.push({ t: ln.s.slice(p - a, s0 - a), run: null });
-        out.push({ t: ln.s.slice(s0 - a, e0 - a), run: r }); p = e0;
+  /* Setting text. A line is cut into segments wherever the font (a bold or italic word) or a
+     link changes. Text goes in marked content owned by its structure element, and linked
+     words by a Link element inside it, with a link annotation per page; underlines are
+     artifacts. With ctx.art (a header row repeated on a new page) nothing is tagged. */
+  const textCtx = (elem, tag, art) => ({ elem, tag, art, ops: '', under: '', owner: null, links: new Map() });
+  function own(ctx, o) { if (ctx.art || o === ctx.owner) return; if (ctx.owner) ctx.ops += 'EMC\n'; ctx.ops += '/' + (o === ctx.elem ? ctx.tag : 'Link') + ' <</MCID ' + mark(o) + '>> BDC\n'; ctx.owner = o; }
+  function segsOf(ln, st, runs, fl) {
+    if (typeof ln === 'string') return [{ t: ln, run: null, fk: fkAt(st, null, 0) }];
+    const a = ln.start, z = a + ln.s.length, out = [];
+    const runAt = (i) => (runs || []).find((r) => r.start <= i && i < r.end) || null;
+    for (let p = a; p < z;) {
+      const run = runAt(p), f0 = fl ? fl[p] : 0; let q = p + 1;
+      while (q < z && runAt(q) === run && (fl ? fl[q] : 0) === f0) q++;
+      out.push({ t: ln.s.slice(p - a, q - a), run, fk: fkAt(st, fl, p) }); p = q;
+    }
+    return out;
+  }
+  const segsWidth = (segs, size) => segs.reduce((w, g) => w + measure(FONTS[g.fk], g.t, size), 0);
+  function drawSegs(ctx, segs, x, base, st) {
+    for (const g of segs) {
+      const w = measure(FONTS[g.fk], g.t, st.size);
+      if (g.run) {
+        if (!ctx.art) {
+          let le = ctx.links.get(g.run.link);
+          if (!le) { le = addEl('Link', ctx.elem); ctx.links.set(g.run.link, le); }
+          own(ctx, le);
+          let an = annots.find((a) => a.el === le && a.page === pg);
+          if (!an) { an = { el: le, page: pg, url: g.run.url, contents: normText(g.run.link.text), quads: [] }; annots.push(an); }
+          an.quads.push([x, base - st.size * 0.24, x + w, base + st.size * 0.9]);
+        }
+        ctx.ops += show(g.fk, st.size, x, base, g.t, LINK_HEX);
+        const ul = base - st.size * 0.13;
+        ctx.under += fnum(Math.max(0.5, st.size * 0.06)) + ' w ' + fnum(x) + ' ' + fnum(ul) + ' m ' + fnum(x + w) + ' ' + fnum(ul) + ' l S\n';
+      } else {
+        own(ctx, ctx.elem);
+        ctx.ops += show(g.fk, st.size, x, base, g.t, st.color);
       }
-      if (p < z) out.push({ t: ln.s.slice(p - a), run: null });
-      return out;
-    };
+      x += w;
+    }
+  }
+  /* what ctx has drawn so far: its content, then its underlines */
+  function flush(ctx, type, subtype) {
+    let ops = ctx.ops; if (ctx.owner) ops += 'EMC\n';
+    const under = ctx.under; ctx.ops = ''; ctx.under = ''; ctx.owner = null;
+    if (ops) { if (ctx.art) artifact(ops, type, subtype); else emit(ops); }
+    if (under) artifact('q ' + rgbOp(LINK_HEX) + ' RG\n' + under + 'Q\n', 'Layout');
+  }
+
+  // lns: strings, or { s, start } from wrapLines / setLines; runs: link runs; fl: bold and italic marks
+  function flowText(b, elem, tag, lns, st, x0, width, runs, fl) {
+    const lead = st.size * st.lh, ctx = textCtx(elem, tag, false);
     let i = 0;
     while (i < lns.length) {
       if (y - lead < MB) newPage();
-      let ops = '', under = '', owner = null; const top = y;
-      const own = (o) => { if (o === owner) return; if (owner) ops += 'EMC\n'; ops += '/' + (o === elem ? tag : 'Link') + ' <</MCID ' + mark(o) + '>> BDC\n'; owner = o; };
-      let minx = Infinity, maxx = -Infinity;
+      const top = y; let minx = Infinity, maxx = -Infinity;
       while (i < lns.length && y - lead >= MB - 0.01) {
-        const segs = segsOf(lns[i]), s = segs.map((g) => g.t).join('');
-        const lw = measure(f, s, st.size), dx = st.align === 'center' ? (width - lw) / 2 : st.align === 'right' ? width - lw : 0;
-        const base = y - lead * 0.78;
-        let x = x0 + dx;
-        for (const g of segs) {
-          const w = measure(f, g.t, st.size);
-          if (g.run) {
-            let le = linkEls.get(g.run.link);
-            if (!le) { le = addEl('Link', elem); linkEls.set(g.run.link, le); }
-            own(le);
-            ops += show(fk, st.size, x, base, g.t, LINK_HEX);
-            const ul = base - st.size * 0.13;
-            under += fnum(Math.max(0.5, st.size * 0.06)) + ' w ' + fnum(x) + ' ' + fnum(ul) + ' m ' + fnum(x + w) + ' ' + fnum(ul) + ' l S\n';
-            let an = annots.find((a) => a.el === le && a.page === pg);
-            if (!an) { an = { el: le, page: pg, url: g.run.url, contents: normText(g.run.link.text), quads: [] }; annots.push(an); }
-            an.quads.push([x, base - st.size * 0.24, x + w, base + st.size * 0.9]);
-          } else {
-            own(elem);
-            ops += show(fk, st.size, x, base, g.t, st.color);
-          }
-          x += w;
-        }
+        const segs = segsOf(lns[i], st, runs, fl), lw = segsWidth(segs, st.size);
+        const dx = st.align === 'center' ? (width - lw) / 2 : st.align === 'right' ? width - lw : 0;
+        drawSegs(ctx, segs, x0 + dx, y - lead * 0.78, st);
         minx = Math.min(minx, x0 + dx); maxx = Math.max(maxx, x0 + dx + lw);
         y -= lead; i++;
       }
-      emit(ops + 'EMC\n');
-      if (under) artifact('q ' + rgbOp(LINK_HEX) + ' RG\n' + under + 'Q\n', 'Layout');
+      flush(ctx);
       rect(b, pg, minx, y, maxx, top, 'text', { color: st.color, size: st.size, bold: st.bold });
     }
   }
@@ -211,19 +258,19 @@ async function buildPdf(d, opts) {
       const t = normText(b.text); if (!t) continue;
       const st = resolveStyle(b, d), tag = b.type === 'heading' ? 'H' + b.level : 'P';
       const e = addEl(tag, root);
-      const f = FONTS[fontKey(st.font, st.bold, st.italic)], lead = st.size * st.lh;
-      const lns = wrapLines(f, t, st.size, W);
+      const lead = st.size * st.lh, fl = resolveMarks([t], b.fmt, true).flags[0];
+      const lns = setLines(t, fl, st, W);
       const runs = resolveLinks([t], b.links, true).runs[0];
       if (b.type === 'heading') {
         if (!atTop()) y -= st.size * 0.75;
         if (y - lead * lns.length - 32 < MB && !atTop()) newPage();
         outline.push({ level: b.level, title: t, page: pg, y: y + 4 });
       }
-      flowText(b, e, tag, lns, st, ML, W, runs);
+      flowText(b, e, tag, lns, st, ML, W, runs, fl);
       y -= b.type === 'heading' ? Math.max(4, st.size * 0.4) : Math.max(6, st.size * 0.9);
     } else if (b.type === 'list') {
       const items = b.items.map(normText).filter(Boolean); if (!items.length) continue;
-      const itemRuns = resolveLinks(items, b.links, true).runs;
+      const itemRuns = resolveLinks(items, b.links, true).runs, itemFl = resolveMarks(items, b.fmt, true).flags;
       const st = resolveStyle(b, d), fk = fontKey(st.font, st.bold, st.italic), f = FONTS[fk], lead = st.size * st.lh;
       const marker = b.marker || 'disc', numbering = (MARKERS.find((m) => m[0] === marker) || MARKERS[0])[2];
       const L = addEl('L', root, { attrs: '/A << /O /List /ListNumbering /' + numbering + ' >>' });
@@ -233,7 +280,8 @@ async function buildPdf(d, opts) {
         const LI = addEl('LI', L), Lbl = addEl('Lbl', LI), LB = addEl('LBody', LI);
         const id = mark(Lbl);
         emit('/Lbl <</MCID ' + id + '>> BDC\n' + show(fk, st.size, ML + 2, y - lead * 0.78, listLabel(marker, k), st.color) + 'EMC\n');
-        flowText(b, LB, 'LBody', wrapLines(f, it, st.size, W - IND), Object.assign({}, st, { align: 'left' }), ML + IND, W - IND, itemRuns[k]);
+        const ist = Object.assign({}, st, { align: 'left' });
+        flowText(b, LB, 'LBody', setLines(it, itemFl[k], ist, W - IND), ist, ML + IND, W - IND, itemRuns[k], itemFl[k]);
         y -= st.size * 0.25;
       });
       y -= st.size * 0.7;
@@ -249,7 +297,8 @@ async function buildPdf(d, opts) {
       y -= h + 8;
       if (b.showCaption && (b.caption || '').trim()) {
         const st = { font: d.font || DEFAULT_FONT, size: 9.5, bold: false, italic: false, color: GREY, align: b.align || 'left', lh: 1.35 };
-        flowText({ id: b.id }, addEl('P', root), 'P', wrapText(FONTS[fontKey(st.font, false, false)], b.caption.trim(), 9.5, W), st, ML, W);
+        const cap = normText(b.caption), fl = resolveMarks([cap], b.fmt, true).flags[0];
+        flowText({ id: b.id }, addEl('P', root), 'P', setLines(cap, fl, st, W), st, ML, W, resolveLinks([cap], b.links, true).runs[0], fl);
       }
       y -= 10;
     } else if (b.type === 'table') {
@@ -257,14 +306,19 @@ async function buildPdf(d, opts) {
       const fam = d.font || DEFAULT_FONT, SZ = b.size || 10, LD = SZ * 1.35, PAD = SZ * 0.5;
       const cols = rows[0].length, colW = W / cols;
       const isTH = (r, c) => (b.headerRow && r === 0) || (b.headerCol && c === 0);
-      const fkOf = (r, c) => fontKey(fam, isTH(r, c), false);
-      const cellLines = rows.map((row, r) => row.map((txt, c) => (txt.trim() ? wrapText(FONTS[fkOf(r, c)], txt.trim(), SZ, colW - 2 * PAD) : [])));
+      // the caption, then the cells row by row: the texts links and marks are counted across
+      const texts = [normText(b.caption), ...rows.flat().map(normText)];
+      const tRuns = resolveLinks(texts, b.links, true).runs, tFl = resolveMarks(texts, b.fmt, true).flags;
+      const at = (r, c) => 1 + r * cols + c;
+      const cellSt = (r, c) => ({ font: fam, size: SZ, bold: isTH(r, c), italic: false, color: INK_HEX });
+      const cellLines = rows.map((row, r) => row.map((_, c) => setLines(texts[at(r, c)], tFl[at(r, c)], cellSt(r, c), colW - 2 * PAD)));
       const rowH = cellLines.map((cl) => Math.max(1, ...cl.map((l) => l.length)) * LD + 2 * PAD);
       if (!atTop()) y -= 4;
       const T = addEl('Table', root);
-      const capLines = (b.caption || '').trim() ? wrapText(FONTS[fontKey(fam, true, false)], b.caption.trim(), SZ + 0.5, W) : [];
+      const capSt = { font: fam, size: SZ + 0.5, bold: true, italic: false, color: INK_HEX, align: 'left', lh: 1.4 };
+      const capLines = texts[0] ? setLines(texts[0], tFl[0], capSt, W) : [];
       if (y - capLines.length * (SZ + 5) - rowH[0] - (rowH[1] || 0) < MB && !atTop()) newPage();
-      if (capLines.length) { flowText(b, addEl('Caption', T), 'Caption', capLines, { font: fam, size: SZ + 0.5, bold: true, italic: false, color: INK_HEX, align: 'left', lh: 1.4 }, ML, W); y -= 4; }
+      if (capLines.length) { flowText(b, addEl('Caption', T), 'Caption', capLines, capSt, ML, W, tRuns[0], tFl[0]); y -= 4; }
       const hline = (yy, wd, col) => artifact(wd + ' w ' + rgbOp(col) + ' RG ' + fnum(ML) + ' ' + fnum(yy) + ' m ' + fnum(ML + W) + ' ' + fnum(yy) + ' l S\n', 'Layout');
       const fill = (yTop, h, col, x0, w0) => artifact('q ' + rgbOp(col) + ' rg ' + fnum(x0) + ' ' + fnum(yTop - h) + ' ' + fnum(w0) + ' ' + fnum(h) + ' re f Q\n', 'Layout');
       hline(y, 1.2, RULE);
@@ -273,13 +327,13 @@ async function buildPdf(d, opts) {
         else if (b.stripes && r % 2 === (b.headerRow ? 0 : 1)) fill(y, rowH[r], '#F1F3F6', ML, W);
         if (b.headerFill && b.headerCol && !(b.headerRow && r === 0)) fill(y, rowH[r], b.headerFill, ML, colW);
         const TR = repeat ? null : addEl('TR', T);
-        rows[r].forEach((txt, c) => {
-          const th = isTH(r, c), x = ML + c * colW + PAD;
-          let ops = '', base = y - PAD - LD * 0.78;
-          for (const l of cellLines[r][c]) { ops += show(fkOf(r, c), SZ, x, base, l, INK_HEX); base -= LD; }
-          if (repeat) { if (ops) artifact(ops, 'Pagination', 'Header'); return; }
-          const cell = addEl(th ? 'TH' : 'TD', TR, th ? { attrs: '/A << /O /Table /Scope /' + ((b.headerRow && r === 0) ? 'Column' : 'Row') + ' >>' } : {});
-          if (ops) { const id = mark(cell); emit('/' + cell.S + ' <</MCID ' + id + '>> BDC\n' + ops + 'EMC\n'); }
+        rows[r].forEach((_, c) => {
+          const th = isTH(r, c), x = ML + c * colW + PAD, k = at(r, c), st = cellSt(r, c);
+          const cell = repeat ? null : addEl(th ? 'TH' : 'TD', TR, th ? { attrs: '/A << /O /Table /Scope /' + ((b.headerRow && r === 0) ? 'Column' : 'Row') + ' >>' } : {});
+          const ctx = textCtx(cell, cell && cell.S, repeat);
+          let base = y - PAD - LD * 0.78;
+          for (const l of cellLines[r][c]) { drawSegs(ctx, segsOf(l, st, tRuns[k], tFl[k]), x, base, st); base -= LD; }
+          flush(ctx, 'Pagination', 'Header');
         });
         rect(b, pg, ML, y - rowH[r], ML + W, y, 'text', { color: INK_HEX, size: SZ, bold: false, table: true });
         y -= rowH[r];
@@ -401,7 +455,7 @@ async function buildPdf(d, opts) {
 
   const iso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   const pdfDate = 'D:' + iso.replace(/[-:T]/g, '').replace('Z', '') + 'Z';
-  const producer = 'PDF Wire (test build 9)';
+  const producer = 'PDF Wire (test build 10)';
   const xmp = '<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/">\n<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n' +
     '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:pdfuaid="http://www.aiim.org/pdfua/ns/id/">\n' +
     '<dc:format>application/pdf</dc:format>\n<dc:title><rdf:Alt><rdf:li xml:lang="x-default">' + xmlEsc(d.title) + '</rdf:li></rdf:Alt></dc:title>\n' +

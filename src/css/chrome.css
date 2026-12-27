@@ -18,7 +18,7 @@
 .modetab[aria-pressed="true"]{background:var(--raised);color:var(--ink);font-weight:600;box-shadow:var(--shadow-control)}
 .modetab[disabled]{opacity:.45;cursor:not-allowed}
 .modetab[disabled]:hover{color:var(--muted)}
-.filename{flex:1 1 160px;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filename{flex:1 1 90px;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .appbar .btn{min-height:var(--h);padding:0 12px}
 

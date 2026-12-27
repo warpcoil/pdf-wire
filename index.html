@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PDF Wire: test build 9</title>
+<title>PDF Wire: test build 10</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23FFFFFF'/%3E%3Cg fill='none' stroke-linejoin='round'%3E%3Cpath d='M10 5h14l7 7v23H10z' stroke='%2316181D' stroke-width='2.4'/%3E%3Cpath d='M24 5v7h7' stroke='%2316181D' stroke-width='2.4'/%3E%3Crect x='13.5' y='16.5' width='14' height='6' rx='1' stroke='%231D44B8' stroke-width='2' stroke-dasharray='3 2.2'/%3E%3Cpath d='M13.5 28h14' stroke='%2316181D' stroke-width='2.4' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 /* Interface fonts, built into the page so PDF Wire loads nothing from
@@ -267,7 +267,7 @@ pre.ofl{white-space:pre-wrap;font-size:12px;line-height:1.5;background:var(--pan
 .modetab[aria-pressed="true"]{background:var(--raised);color:var(--ink);font-weight:600;box-shadow:var(--shadow-control)}
 .modetab[disabled]{opacity:.45;cursor:not-allowed}
 .modetab[disabled]:hover{color:var(--muted)}
-.filename{flex:1 1 160px;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filename{flex:1 1 90px;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .appbar .btn{min-height:var(--h);padding:0 12px}
 
@@ -418,9 +418,6 @@ body[data-mode="home"] .pane-left,body[data-mode="home"] .pane-right{display:non
 .ed-table th,.ed-table td{border-bottom:1px solid var(--paper-line);padding:0;text-align:left;vertical-align:top}
 .ed-table th{background:var(--paper-head)}
 .ed-table tr:first-child th{border-bottom-color:var(--paper-ink)}
-.ed-table input{width:100%;border:0;background:transparent;padding:7px 6px;font:inherit;color:var(--paper-ink);min-height:36px}
-.ed-table th input{font-weight:600}
-.ed-table input:focus{outline:2px solid var(--paper-accent);outline-offset:-2px}
 .imgsel{display:block;width:100%;padding:0;border:0;background:var(--paper-fill);cursor:pointer;border-radius:2px;color:var(--paper-ink)}
 .imgsel img{display:block;max-width:100%;max-height:380px;margin:0 auto}
 .imgsel .ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:160px;font-size:14px}
@@ -491,15 +488,25 @@ ol.layers{list-style:none;margin:0;padding:0 8px;display:flex;flex-direction:col
   .blk.multi,.blk.dropcombine{outline-color:Highlight}
 }
 
-/* links: the linked words are underlined on a layer behind the textarea */
-.txwrap{position:relative}
-.txwrap .tx{position:relative}
-.txhl{position:absolute;inset:0;padding:2px 0;margin:0;white-space:pre-wrap;overflow-wrap:break-word;color:transparent;pointer-events:none;user-select:none}
-.txhl mark.lnk{color:transparent;background:var(--paper-drop);border-radius:2px;text-decoration:underline;text-decoration-color:var(--paper-accent);text-decoration-thickness:2px;text-underline-offset:3px}
+/* links (in rich text fields) and the Links section of the properties panel */
 .linkrow{margin-top:10px}
 .linkrow label{overflow-wrap:anywhere}
 .linkrow .btn.link{align-self:flex-start;min-height:var(--h-sm);padding:0}
-@media (forced-colors: active){ .txhl mark.lnk{background:transparent;text-decoration-color:LinkText} }
+
+/* rich text fields: words can be bold, italic or linked on their own. A mark switches its
+   words from the field's style (data-bb: the field is bold; data-bi: italic). */
+.rich{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.5em;cursor:text}
+.rich:empty::before{content:attr(data-placeholder);color:var(--paper-hint);pointer-events:none}
+.rich[data-bb]{font-weight:700}
+.rich [data-b]{font-weight:700}
+.rich[data-bb] [data-b]{font-weight:400}
+.rich [data-i]{font-style:italic}
+.rich[data-bi] [data-i]{font-style:normal}
+.rich .lnk{background:var(--paper-drop);border-radius:2px;text-decoration:underline;text-decoration-color:var(--paper-accent);text-decoration-thickness:2px;text-underline-offset:3px}
+.ed-table .rich.cell{display:block;padding:7px 6px;min-height:36px;line-height:1.4}
+.ed-table .rich.cell:focus{outline:2px solid var(--paper-accent);outline-offset:-2px}
+.ed-table caption .rich{min-height:0}
+@media (forced-colors: active){ .rich .lnk{background:transparent;text-decoration-color:LinkText} }
 /* Check: an existing PDF's tags, drawn over its pages, and the tag tree */
 
 /* tag tree */
@@ -614,7 +621,7 @@ table.rtgrid th{background:var(--accent-soft);font-weight:600}
 <header class="appbar">
   <button type="button" class="brand" id="homeBtn" aria-label="PDF Wire, home">
     <svg viewBox="0 0 150 40" width="105" height="28" aria-hidden="true" focusable="false" class="logo"><g fill="none" stroke-linejoin="round"><path d="M8 4h16l8 8v24H8z" class="logo-ink"/><path d="M24 4v8h8" class="logo-ink"/><rect x="12.5" y="16.5" width="15" height="6" rx="1" class="logo-tag"/><path d="M12.5 28h15" class="logo-ink"/></g><g class="logo-word"><path d="M45.44 28.0V11.97H52.33Q54.06 11.97 55.47 12.5Q56.89 13.04 57.73 14.18Q58.57 15.33 58.57 17.14Q58.57 18.95 57.73 20.1Q56.89 21.25 55.47 21.78Q54.06 22.32 52.33 22.32H48.95V28.0ZM48.95 19.34H52.25Q53.39 19.34 54.15 18.84Q54.91 18.34 54.91 17.14Q54.91 15.94 54.15 15.44Q53.39 14.95 52.25 14.95H48.95ZM60.34 28.0V11.97H65.45Q67.5 11.97 69.19 12.4Q70.87 12.83 72.1 13.77Q73.32 14.72 73.98 16.25Q74.64 17.77 74.64 19.98Q74.64 22.23 73.97 23.76Q73.3 25.3 72.07 26.24Q70.83 27.17 69.16 27.58Q67.48 28.0 65.45 28.0ZM63.84 25.05H65.5Q66.69 25.05 67.7 24.84Q68.71 24.63 69.45 24.09Q70.19 23.55 70.61 22.56Q71.03 21.56 71.03 19.98Q71.03 18.41 70.61 17.4Q70.19 16.4 69.44 15.85Q68.69 15.29 67.69 15.09Q66.69 14.88 65.5 14.88H63.84ZM76.65 28.0V11.97H87.92V15.04H80.15V18.8H87.83V21.88H80.15V28.0ZM100.15 28.0 96.25 11.97H99.8L102.2 23.48L104.66 11.97H108.35L110.83 23.48L113.23 11.97H116.77L112.88 28.0H109.07L106.5 16.35L103.95 28.0ZM119.38 28.0V18.64H117.45V16.1H122.74V28.0ZM120.87 14.07Q120.04 14.07 119.44 13.47Q118.84 12.87 118.84 12.04Q118.84 11.18 119.44 10.59Q120.04 10.01 120.87 10.01Q121.73 10.01 122.32 10.6Q122.91 11.19 122.91 12.04Q122.91 12.87 122.32 13.47Q121.73 14.07 120.87 14.07ZM125.3 28.0V16.1H127.92L128.56 18.28Q128.96 17.37 129.51 16.81Q130.06 16.25 130.81 16Q131.55 15.75 132.48 15.79V19.14Q131.18 19.01 130.33 19.29Q129.48 19.57 129.06 20.28Q128.64 20.99 128.64 22.17V28.0ZM139.87 28.29Q137.96 28.29 136.52 27.52Q135.08 26.75 134.28 25.34Q133.48 23.92 133.48 21.99Q133.48 20.1 134.33 18.71Q135.19 17.32 136.61 16.55Q138.04 15.79 139.75 15.79Q141.2 15.79 142.36 16.32Q143.52 16.86 144.31 17.82Q145.11 18.79 145.48 20.1Q145.86 21.41 145.74 22.93H136.78Q136.91 23.68 137.21 24.19Q137.51 24.71 137.92 25.03Q138.34 25.36 138.83 25.51Q139.31 25.65 139.8 25.65Q140.67 25.65 141.29 25.39Q141.92 25.12 142.27 24.71L144.99 25.68Q144.11 26.98 142.74 27.64Q141.38 28.29 139.87 28.29ZM136.76 20.84H142.59Q142.55 20.05 142.18 19.49Q141.81 18.93 141.21 18.62Q140.61 18.31 139.83 18.31Q139.13 18.31 138.49 18.56Q137.84 18.8 137.4 19.35Q136.95 19.9 136.76 20.84Z"/></g></svg>
-    <span class="phase">Test build 9</span>
+    <span class="phase">Test build 10</span>
   </button>
   <nav class="modes" aria-label="Mode">
     <button type="button" class="modetab" id="modeWrite" aria-pressed="false">Write</button>
@@ -624,7 +631,8 @@ table.rtgrid th{background:var(--accent-soft);font-weight:600}
   </nav>
   <span class="filename" id="fileName">No file open</span>
   <span class="chipnote only-author" id="saveChip"></span>
-  <span class="chipnote warnchip only-retag">Tag in place · experimental</span>
+  <span class="chipnote warnchip only-retag" title="Tag in place is experimental">Experimental</span>
+  <span class="chipnote only-retag" id="rtSaveChip"></span>
   <div class="bar-actions">
     <button type="button" class="btn" id="newBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h7l3 3v11H5z"/><path d="M10 9v5M7.5 11.5h5"/></svg>New</button>
     <span class="btn file-btn">
@@ -639,7 +647,7 @@ table.rtgrid th{background:var(--accent-soft);font-weight:600}
     <button type="button" class="btn primary only-audit" id="reportBtn" disabled>Accessibility report</button>
     <button type="button" class="btn only-author" id="saveDraftBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h9.5L16 6.5V16H4z"/><path d="M7 4v4h6V4"/><path d="M7 16v-5h6v5"/></svg>Save draft</button>
     <button type="button" class="btn primary only-author" id="exportBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10"/><path d="M6 7l4-4 4 4"/><path d="M4 13v3h12v-3"/></svg>Check &amp; export</button>
-    <button type="button" class="btn only-retag" id="rtCancel">Close</button>
+    <button type="button" class="btn only-retag" id="rtSaveBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h9.5L16 6.5V16H4z"/><path d="M7 4v4h6V4"/><path d="M7 16v-5h6v5"/></svg>Save draft</button>
     <button type="button" class="btn primary only-retag" id="rtWrite"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10"/><path d="M6 7l4-4 4 4"/><path d="M4 13v3h12v-3"/></svg>Write tagged PDF</button>
   </div>
   <input type="file" id="checkInput" accept="application/pdf,.pdf" hidden>
@@ -1161,6 +1169,7 @@ function renderHome() {
   if (d) host.append(el('div', { class: 'card' }, el('h3', {}, 'Continue your draft'),
     el('p', {}, '“' + clip(d.title || 'Untitled', 70) + '”, ' + plural(d.blocks.filter(hasContent).length, 'block') + ' with content. Kept in this browser.'),
     el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn primary', onclick: () => openDraft(d) }, 'Continue editing'))));
+  const t = typeof tagDraftCard === 'function' && tagDraftCard(); if (t) host.append(t);
 }
 
 /* ---------- loading ---------- */
@@ -1791,7 +1800,7 @@ function reportInner() {
     '<h3>Rules passed</h3><ul>' + passed.map((r) => '<li>' + escHtml(r.rule.title) + (r.status === 'na' ? ' (nothing to check)' : '') + '</li>').join('') + '</ul>' +
     '<h3>Manual checks</h3><ul>' + MANUAL.map((m) => '<li>' + (state.manual[m.id] ? 'Confirmed: ' : 'Not yet confirmed: ') + escHtml(m.text) + ' (' + m.wcag + ')</li>').join('') + '</ul>' +
     '<h3>Not checked by this version</h3><ul>' + NOT_CHECKED.map(([t, wc]) => '<li>' + escHtml(t) + (wc ? ' (' + wc + ')' : '') + '</li>').join('') + '</ul>' +
-    '<p style="color:#4A5260">Generated by PDF Wire (test build 9). This report is not a conformance claim.</p>';
+    '<p style="color:#4A5260">Generated by PDF Wire (test build 10). This report is not a conformance claim.</p>';
 }
 function reportDocument() {
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -1860,21 +1869,38 @@ const glyphOf = (font, cp) => font.cmap[cp];
 function canShow(font, s) { const bad = new Set(); for (const ch of String(s || '')) { const cp = ch.codePointAt(0); if (cp >= 32 && glyphOf(font, cp) == null) bad.add(ch); } return bad; }
 function measure(font, s, size) { let w = 0; for (const ch of s) { const g = glyphOf(font, ch.codePointAt(0)) ?? glyphOf(font, 63); w += font.widths[g] || 0; } return w * size / 1000; }
 const normText = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-/* lines of normalised text, each with the offset it starts at (so links can be found in it) */
-function wrapLines(font, text, size, maxW) {
-  const out = []; let line = '', ls = 0, pos = 0;
-  for (const w of text ? text.split(' ') : []) {
-    const ws = pos; pos += w.length + 1;
-    if (!w) continue;
-    const cand = line ? line + ' ' + w : w;
-    if (measure(font, cand, size) <= maxW) { if (!line) ls = ws; line = cand; continue; }
-    if (line) out.push({ s: line, start: ls });
-    if (measure(font, w, size) <= maxW) { line = w; ls = ws; continue; }
-    let part = '', ps = ws, k = ws;
-    for (const ch of w) { if (part && measure(font, part + ch, size) > maxW) { out.push({ s: part, start: ps }); part = ch; ps = k; } else part += ch; k += ch.length; }
-    line = part; ls = ps;
+/* the width of each character (UTF-16 index) of a text, in the font each one is set in */
+function charWidths(text, fontAt, size) {
+  const cw = new Float64Array(text.length + 1);
+  for (let i = 0; i < text.length;) {
+    const cp = text.codePointAt(i), f = fontAt(i), g = glyphOf(f, cp) ?? glyphOf(f, 63);
+    cw[i] = (f.widths[g] || 0) * size / 1000; i += cp > 0xffff ? 2 : 1;
   }
-  if (line) out.push({ s: line, start: ls });
+  return cw;
+}
+/* lines of normalised text, each with the offset it starts at (so links and marks can be found in
+   it). cw: per-character widths when words are set in different fonts (bold or italic words). */
+function wrapLines(font, text, size, maxW, cw) {
+  cw = cw || charWidths(text, () => font, size);
+  const pre = new Float64Array(text.length + 1);
+  for (let i = 0; i < text.length; i++) pre[i + 1] = pre[i] + cw[i];
+  const wd = (a, z) => pre[z] - pre[a];
+  const out = [], push = (a, z) => out.push({ s: text.slice(a, z), start: a });
+  let ls = -1, le = -1;
+  const breakWord = (a, z) => {        // a word wider than the line: break it between characters
+    let ps = a;
+    for (let k = a; k < z;) { const n = text.codePointAt(k) > 0xffff ? 2 : 1; if (k > ps && wd(ps, k + n) > maxW) { push(ps, k); ps = k; } k += n; }
+    ls = ps; le = z;
+  };
+  for (let i = 0; i < text.length;) {
+    let j = text.indexOf(' ', i); if (j < 0) j = text.length;
+    if (j > i) {
+      if (ls >= 0 && wd(ls, j) <= maxW) le = j;
+      else { if (ls >= 0) push(ls, le); if (wd(i, j) <= maxW) { ls = i; le = j; } else breakWord(i, j); }
+    }
+    i = j + 1;
+  }
+  if (ls >= 0) push(ls, le);
   return out;
 }
 const wrapText = (font, text, size, maxW) => wrapLines(font, normText(text), size, maxW).map((l) => l.s);
@@ -1902,6 +1928,23 @@ function resolveLinks(texts, links, norm) {
   runs.forEach((rs) => rs.sort((a, b) => a.start - b.start));
   return { runs, missing };
 }
+/* Bold and italic on words: b.fmt = [{ text, n, t: 'b' | 'i' }], anchored to their words like
+   links. A mark switches its words from the style around them: bold words in a regular
+   paragraph, or regular words in a bold heading. Returns, for each text, a flag per character
+   (1: bold switched, 2: italic switched), and the marks whose words weren't found. */
+function resolveMarks(texts, fmt, norm) {
+  const flags = texts.map((t) => new Uint8Array(t.length)), missing = [];
+  for (const m of fmt || []) {
+    const needle = norm ? normText(m.text) : String(m.text || ''), bit = m.t === 'i' ? 2 : 1;
+    let hit = false;
+    if (needle) occurrences(texts, needle, (i, at, k) => { if (k !== (m.n || 0)) return false; for (let j = at; j < at + needle.length; j++) flags[i][j] |= bit; hit = true; return true; });
+    if (!hit) missing.push(m);
+  }
+  return { flags, missing };
+}
+const fkAt = (st, fl, i) => fontKey(st.font, st.bold !== !!(fl && fl[i] & 1), st.italic !== !!(fl && fl[i] & 2));
+/* lines of a text whose words may be in different fonts */
+const setLines = (t, fl, st, maxW) => wrapLines(null, t, st.size, maxW, charWidths(t, (i) => FONTS[fkAt(st, fl, i)], st.size));
 const LINK_HEX = '#1A4DB3';
 const asciiUri = (u) => String(u).replace(/[^\x21-\x7E]/g, (c) => encodeURIComponent(c));
 function resolveStyle(b, d) {
@@ -1960,56 +2003,69 @@ async function buildPdf(d, opts) {
   }
   const rect = (b, page, x0, y0, x1, y1, kind, extra) => rects.push(Object.assign({ blockId: b.id, page: page.index, x0, y0, x1, y1, kind }, extra || {}));
 
-  // lns: strings, or { s, start } from wrapLines when runs (links) are given
-  function flowText(b, elem, tag, lns, st, x0, width, runs) {
-    const fk = fontKey(st.font, st.bold, st.italic), f = FONTS[fk], lead = st.size * st.lh;
-    const linkEls = new Map();
-    const segsOf = (ln) => {
-      if (typeof ln === 'string') return [{ t: ln, run: null }];
-      const a = ln.start, z = a + ln.s.length, out = []; let p = a;
-      for (const r of runs || []) {
-        if (r.end <= a || r.start >= z) continue;
-        const s0 = Math.max(a, r.start), e0 = Math.min(z, r.end);
-        if (s0 > p) out.push({ t: ln.s.slice(p - a, s0 - a), run: null });
-        out.push({ t: ln.s.slice(s0 - a, e0 - a), run: r }); p = e0;
+  /* Setting text. A line is cut into segments wherever the font (a bold or italic word) or a
+     link changes. Text goes in marked content owned by its structure element, and linked
+     words by a Link element inside it, with a link annotation per page; underlines are
+     artifacts. With ctx.art (a header row repeated on a new page) nothing is tagged. */
+  const textCtx = (elem, tag, art) => ({ elem, tag, art, ops: '', under: '', owner: null, links: new Map() });
+  function own(ctx, o) { if (ctx.art || o === ctx.owner) return; if (ctx.owner) ctx.ops += 'EMC\n'; ctx.ops += '/' + (o === ctx.elem ? ctx.tag : 'Link') + ' <</MCID ' + mark(o) + '>> BDC\n'; ctx.owner = o; }
+  function segsOf(ln, st, runs, fl) {
+    if (typeof ln === 'string') return [{ t: ln, run: null, fk: fkAt(st, null, 0) }];
+    const a = ln.start, z = a + ln.s.length, out = [];
+    const runAt = (i) => (runs || []).find((r) => r.start <= i && i < r.end) || null;
+    for (let p = a; p < z;) {
+      const run = runAt(p), f0 = fl ? fl[p] : 0; let q = p + 1;
+      while (q < z && runAt(q) === run && (fl ? fl[q] : 0) === f0) q++;
+      out.push({ t: ln.s.slice(p - a, q - a), run, fk: fkAt(st, fl, p) }); p = q;
+    }
+    return out;
+  }
+  const segsWidth = (segs, size) => segs.reduce((w, g) => w + measure(FONTS[g.fk], g.t, size), 0);
+  function drawSegs(ctx, segs, x, base, st) {
+    for (const g of segs) {
+      const w = measure(FONTS[g.fk], g.t, st.size);
+      if (g.run) {
+        if (!ctx.art) {
+          let le = ctx.links.get(g.run.link);
+          if (!le) { le = addEl('Link', ctx.elem); ctx.links.set(g.run.link, le); }
+          own(ctx, le);
+          let an = annots.find((a) => a.el === le && a.page === pg);
+          if (!an) { an = { el: le, page: pg, url: g.run.url, contents: normText(g.run.link.text), quads: [] }; annots.push(an); }
+          an.quads.push([x, base - st.size * 0.24, x + w, base + st.size * 0.9]);
+        }
+        ctx.ops += show(g.fk, st.size, x, base, g.t, LINK_HEX);
+        const ul = base - st.size * 0.13;
+        ctx.under += fnum(Math.max(0.5, st.size * 0.06)) + ' w ' + fnum(x) + ' ' + fnum(ul) + ' m ' + fnum(x + w) + ' ' + fnum(ul) + ' l S\n';
+      } else {
+        own(ctx, ctx.elem);
+        ctx.ops += show(g.fk, st.size, x, base, g.t, st.color);
       }
-      if (p < z) out.push({ t: ln.s.slice(p - a), run: null });
-      return out;
-    };
+      x += w;
+    }
+  }
+  /* what ctx has drawn so far: its content, then its underlines */
+  function flush(ctx, type, subtype) {
+    let ops = ctx.ops; if (ctx.owner) ops += 'EMC\n';
+    const under = ctx.under; ctx.ops = ''; ctx.under = ''; ctx.owner = null;
+    if (ops) { if (ctx.art) artifact(ops, type, subtype); else emit(ops); }
+    if (under) artifact('q ' + rgbOp(LINK_HEX) + ' RG\n' + under + 'Q\n', 'Layout');
+  }
+
+  // lns: strings, or { s, start } from wrapLines / setLines; runs: link runs; fl: bold and italic marks
+  function flowText(b, elem, tag, lns, st, x0, width, runs, fl) {
+    const lead = st.size * st.lh, ctx = textCtx(elem, tag, false);
     let i = 0;
     while (i < lns.length) {
       if (y - lead < MB) newPage();
-      let ops = '', under = '', owner = null; const top = y;
-      const own = (o) => { if (o === owner) return; if (owner) ops += 'EMC\n'; ops += '/' + (o === elem ? tag : 'Link') + ' <</MCID ' + mark(o) + '>> BDC\n'; owner = o; };
-      let minx = Infinity, maxx = -Infinity;
+      const top = y; let minx = Infinity, maxx = -Infinity;
       while (i < lns.length && y - lead >= MB - 0.01) {
-        const segs = segsOf(lns[i]), s = segs.map((g) => g.t).join('');
-        const lw = measure(f, s, st.size), dx = st.align === 'center' ? (width - lw) / 2 : st.align === 'right' ? width - lw : 0;
-        const base = y - lead * 0.78;
-        let x = x0 + dx;
-        for (const g of segs) {
-          const w = measure(f, g.t, st.size);
-          if (g.run) {
-            let le = linkEls.get(g.run.link);
-            if (!le) { le = addEl('Link', elem); linkEls.set(g.run.link, le); }
-            own(le);
-            ops += show(fk, st.size, x, base, g.t, LINK_HEX);
-            const ul = base - st.size * 0.13;
-            under += fnum(Math.max(0.5, st.size * 0.06)) + ' w ' + fnum(x) + ' ' + fnum(ul) + ' m ' + fnum(x + w) + ' ' + fnum(ul) + ' l S\n';
-            let an = annots.find((a) => a.el === le && a.page === pg);
-            if (!an) { an = { el: le, page: pg, url: g.run.url, contents: normText(g.run.link.text), quads: [] }; annots.push(an); }
-            an.quads.push([x, base - st.size * 0.24, x + w, base + st.size * 0.9]);
-          } else {
-            own(elem);
-            ops += show(fk, st.size, x, base, g.t, st.color);
-          }
-          x += w;
-        }
+        const segs = segsOf(lns[i], st, runs, fl), lw = segsWidth(segs, st.size);
+        const dx = st.align === 'center' ? (width - lw) / 2 : st.align === 'right' ? width - lw : 0;
+        drawSegs(ctx, segs, x0 + dx, y - lead * 0.78, st);
         minx = Math.min(minx, x0 + dx); maxx = Math.max(maxx, x0 + dx + lw);
         y -= lead; i++;
       }
-      emit(ops + 'EMC\n');
-      if (under) artifact('q ' + rgbOp(LINK_HEX) + ' RG\n' + under + 'Q\n', 'Layout');
+      flush(ctx);
       rect(b, pg, minx, y, maxx, top, 'text', { color: st.color, size: st.size, bold: st.bold });
     }
   }
@@ -2032,19 +2088,19 @@ async function buildPdf(d, opts) {
       const t = normText(b.text); if (!t) continue;
       const st = resolveStyle(b, d), tag = b.type === 'heading' ? 'H' + b.level : 'P';
       const e = addEl(tag, root);
-      const f = FONTS[fontKey(st.font, st.bold, st.italic)], lead = st.size * st.lh;
-      const lns = wrapLines(f, t, st.size, W);
+      const lead = st.size * st.lh, fl = resolveMarks([t], b.fmt, true).flags[0];
+      const lns = setLines(t, fl, st, W);
       const runs = resolveLinks([t], b.links, true).runs[0];
       if (b.type === 'heading') {
         if (!atTop()) y -= st.size * 0.75;
         if (y - lead * lns.length - 32 < MB && !atTop()) newPage();
         outline.push({ level: b.level, title: t, page: pg, y: y + 4 });
       }
-      flowText(b, e, tag, lns, st, ML, W, runs);
+      flowText(b, e, tag, lns, st, ML, W, runs, fl);
       y -= b.type === 'heading' ? Math.max(4, st.size * 0.4) : Math.max(6, st.size * 0.9);
     } else if (b.type === 'list') {
       const items = b.items.map(normText).filter(Boolean); if (!items.length) continue;
-      const itemRuns = resolveLinks(items, b.links, true).runs;
+      const itemRuns = resolveLinks(items, b.links, true).runs, itemFl = resolveMarks(items, b.fmt, true).flags;
       const st = resolveStyle(b, d), fk = fontKey(st.font, st.bold, st.italic), f = FONTS[fk], lead = st.size * st.lh;
       const marker = b.marker || 'disc', numbering = (MARKERS.find((m) => m[0] === marker) || MARKERS[0])[2];
       const L = addEl('L', root, { attrs: '/A << /O /List /ListNumbering /' + numbering + ' >>' });
@@ -2054,7 +2110,8 @@ async function buildPdf(d, opts) {
         const LI = addEl('LI', L), Lbl = addEl('Lbl', LI), LB = addEl('LBody', LI);
         const id = mark(Lbl);
         emit('/Lbl <</MCID ' + id + '>> BDC\n' + show(fk, st.size, ML + 2, y - lead * 0.78, listLabel(marker, k), st.color) + 'EMC\n');
-        flowText(b, LB, 'LBody', wrapLines(f, it, st.size, W - IND), Object.assign({}, st, { align: 'left' }), ML + IND, W - IND, itemRuns[k]);
+        const ist = Object.assign({}, st, { align: 'left' });
+        flowText(b, LB, 'LBody', setLines(it, itemFl[k], ist, W - IND), ist, ML + IND, W - IND, itemRuns[k], itemFl[k]);
         y -= st.size * 0.25;
       });
       y -= st.size * 0.7;
@@ -2070,7 +2127,8 @@ async function buildPdf(d, opts) {
       y -= h + 8;
       if (b.showCaption && (b.caption || '').trim()) {
         const st = { font: d.font || DEFAULT_FONT, size: 9.5, bold: false, italic: false, color: GREY, align: b.align || 'left', lh: 1.35 };
-        flowText({ id: b.id }, addEl('P', root), 'P', wrapText(FONTS[fontKey(st.font, false, false)], b.caption.trim(), 9.5, W), st, ML, W);
+        const cap = normText(b.caption), fl = resolveMarks([cap], b.fmt, true).flags[0];
+        flowText({ id: b.id }, addEl('P', root), 'P', setLines(cap, fl, st, W), st, ML, W, resolveLinks([cap], b.links, true).runs[0], fl);
       }
       y -= 10;
     } else if (b.type === 'table') {
@@ -2078,14 +2136,19 @@ async function buildPdf(d, opts) {
       const fam = d.font || DEFAULT_FONT, SZ = b.size || 10, LD = SZ * 1.35, PAD = SZ * 0.5;
       const cols = rows[0].length, colW = W / cols;
       const isTH = (r, c) => (b.headerRow && r === 0) || (b.headerCol && c === 0);
-      const fkOf = (r, c) => fontKey(fam, isTH(r, c), false);
-      const cellLines = rows.map((row, r) => row.map((txt, c) => (txt.trim() ? wrapText(FONTS[fkOf(r, c)], txt.trim(), SZ, colW - 2 * PAD) : [])));
+      // the caption, then the cells row by row: the texts links and marks are counted across
+      const texts = [normText(b.caption), ...rows.flat().map(normText)];
+      const tRuns = resolveLinks(texts, b.links, true).runs, tFl = resolveMarks(texts, b.fmt, true).flags;
+      const at = (r, c) => 1 + r * cols + c;
+      const cellSt = (r, c) => ({ font: fam, size: SZ, bold: isTH(r, c), italic: false, color: INK_HEX });
+      const cellLines = rows.map((row, r) => row.map((_, c) => setLines(texts[at(r, c)], tFl[at(r, c)], cellSt(r, c), colW - 2 * PAD)));
       const rowH = cellLines.map((cl) => Math.max(1, ...cl.map((l) => l.length)) * LD + 2 * PAD);
       if (!atTop()) y -= 4;
       const T = addEl('Table', root);
-      const capLines = (b.caption || '').trim() ? wrapText(FONTS[fontKey(fam, true, false)], b.caption.trim(), SZ + 0.5, W) : [];
+      const capSt = { font: fam, size: SZ + 0.5, bold: true, italic: false, color: INK_HEX, align: 'left', lh: 1.4 };
+      const capLines = texts[0] ? setLines(texts[0], tFl[0], capSt, W) : [];
       if (y - capLines.length * (SZ + 5) - rowH[0] - (rowH[1] || 0) < MB && !atTop()) newPage();
-      if (capLines.length) { flowText(b, addEl('Caption', T), 'Caption', capLines, { font: fam, size: SZ + 0.5, bold: true, italic: false, color: INK_HEX, align: 'left', lh: 1.4 }, ML, W); y -= 4; }
+      if (capLines.length) { flowText(b, addEl('Caption', T), 'Caption', capLines, capSt, ML, W, tRuns[0], tFl[0]); y -= 4; }
       const hline = (yy, wd, col) => artifact(wd + ' w ' + rgbOp(col) + ' RG ' + fnum(ML) + ' ' + fnum(yy) + ' m ' + fnum(ML + W) + ' ' + fnum(yy) + ' l S\n', 'Layout');
       const fill = (yTop, h, col, x0, w0) => artifact('q ' + rgbOp(col) + ' rg ' + fnum(x0) + ' ' + fnum(yTop - h) + ' ' + fnum(w0) + ' ' + fnum(h) + ' re f Q\n', 'Layout');
       hline(y, 1.2, RULE);
@@ -2094,13 +2157,13 @@ async function buildPdf(d, opts) {
         else if (b.stripes && r % 2 === (b.headerRow ? 0 : 1)) fill(y, rowH[r], '#F1F3F6', ML, W);
         if (b.headerFill && b.headerCol && !(b.headerRow && r === 0)) fill(y, rowH[r], b.headerFill, ML, colW);
         const TR = repeat ? null : addEl('TR', T);
-        rows[r].forEach((txt, c) => {
-          const th = isTH(r, c), x = ML + c * colW + PAD;
-          let ops = '', base = y - PAD - LD * 0.78;
-          for (const l of cellLines[r][c]) { ops += show(fkOf(r, c), SZ, x, base, l, INK_HEX); base -= LD; }
-          if (repeat) { if (ops) artifact(ops, 'Pagination', 'Header'); return; }
-          const cell = addEl(th ? 'TH' : 'TD', TR, th ? { attrs: '/A << /O /Table /Scope /' + ((b.headerRow && r === 0) ? 'Column' : 'Row') + ' >>' } : {});
-          if (ops) { const id = mark(cell); emit('/' + cell.S + ' <</MCID ' + id + '>> BDC\n' + ops + 'EMC\n'); }
+        rows[r].forEach((_, c) => {
+          const th = isTH(r, c), x = ML + c * colW + PAD, k = at(r, c), st = cellSt(r, c);
+          const cell = repeat ? null : addEl(th ? 'TH' : 'TD', TR, th ? { attrs: '/A << /O /Table /Scope /' + ((b.headerRow && r === 0) ? 'Column' : 'Row') + ' >>' } : {});
+          const ctx = textCtx(cell, cell && cell.S, repeat);
+          let base = y - PAD - LD * 0.78;
+          for (const l of cellLines[r][c]) { drawSegs(ctx, segsOf(l, st, tRuns[k], tFl[k]), x, base, st); base -= LD; }
+          flush(ctx, 'Pagination', 'Header');
         });
         rect(b, pg, ML, y - rowH[r], ML + W, y, 'text', { color: INK_HEX, size: SZ, bold: false, table: true });
         y -= rowH[r];
@@ -2222,7 +2285,7 @@ async function buildPdf(d, opts) {
 
   const iso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   const pdfDate = 'D:' + iso.replace(/[-:T]/g, '').replace('Z', '') + 'Z';
-  const producer = 'PDF Wire (test build 9)';
+  const producer = 'PDF Wire (test build 10)';
   const xmp = '<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/">\n<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n' +
     '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:pdfuaid="http://www.aiim.org/pdfua/ns/id/">\n' +
     '<dc:format>application/pdf</dc:format>\n<dc:title><rdf:Alt><rdf:li xml:lang="x-default">' + xmlEsc(d.title) + '</rdf:li></rdf:Alt></dc:title>\n' +
@@ -2337,13 +2400,13 @@ function applyTextStyle(node, b) {
 
 /* ---------- authoring: links ----------
    A link belongs to the words it covers: b.links = [{ text, url, n }], where n
-   says which occurrence of those words it is (0 is the first; in a list,
-   occurrences are counted across all the items, in order). Anchoring links to
-   words rather than character offsets keeps them right through typing,
-   splitting, combining and rebuilding. If the words are edited away, the
-   checks before export say so, and the properties panel offers to remove it. */
-const LINKABLE = (b) => !!b && (b.type === 'heading' || b.type === 'paragraph' || b.type === 'list');
-const linkTexts = (b) => (b.type === 'list' ? b.items : [b.text || '']);
+   says which occurrence of those words it is (0 is the first; occurrences are
+   counted across all the block's texts, in order: see richTexts). Bold and
+   italic marks (b.fmt) are anchored the same way: see author-rich.js. If a
+   link's words are lost (a split, a table edit, an import), the checks before
+   export say so, and the properties panel offers to remove it. */
+const LINKABLE = (b) => RICH(b);
+const linkTexts = (b) => richTexts(b);
 const linkRuns = (b) => resolveLinks(linkTexts(b), b.links, false);
 function countBefore(texts, needle, item, pos) {
   let n = 0;
@@ -2373,72 +2436,83 @@ function addLink(b, item, start, end) {
   b.links = (b.links || []).filter((x) => !over.includes(x)).concat(L);
   return L;
 }
-/* links for one block that receives the text of `sources`, in order (combine, join) */
-function carryLinks(sources) {
-  const out = []; let pre = [];
-  for (const s of sources) {
-    if (!LINKABLE(s)) continue;
-    const texts = linkTexts(s), { runs } = linkRuns(s);
+/* links and marks for one block that receives the texts of `sources`, in order (combine,
+   join). Occurrences are counted across the source texts, so it doesn't matter how they
+   are joined. */
+function carryAnchors(sources) {
+  const links = [], fmt = []; let pre = [];
+  for (const src of sources) {
+    if (!RICH(src)) continue;
+    const texts = richTexts(src), anchors = anchorsOf(src);
     texts.forEach((t, i) => {
-      for (const r of runs[i]) out.push({ text: r.link.text, url: r.link.url, n: countBefore(pre.concat([t]), r.link.text, pre.length, r.start) });
-      pre = pre.concat([t]);
+      const all = pre.concat([t]);
+      for (const a of anchors) {
+        if (a.k !== i) continue;
+        const text = t.slice(a.s, a.e), n = countBefore(all, text, pre.length, a.s);
+        if (a.L) links.push({ text, url: a.L.url, n }); else fmt.push({ text, n, t: a.t });
+      }
+      pre = all;
     });
   }
-  return out;
+  return { links, fmt };
 }
-/* split a heading or paragraph at [a, z): links before stay, links after move to the new block */
-function splitLinks(b, nb, a, z) {
-  const { runs } = linkRuns(b), after = b.text.slice(z);
-  const keep = [], move = [], cut = [];
-  for (const r of runs[0]) (r.end <= a ? keep : r.start >= z ? move : cut).push(r);
-  const missing = (b.links || []).filter((L) => !runs[0].some((r) => r.link === L));
-  b.links = keep.map((r) => r.link).concat(missing);
-  nb.links = move.map((r) => ({ text: r.link.text, url: r.link.url, n: countBefore([after], r.link.text, 0, r.start - z) }));
-  return cut.map((r) => r.link);
+function putAnchors(b, o) {
+  if (o.links && o.links.length) b.links = o.links; else delete b.links;
+  if (o.fmt && o.fmt.length) b.fmt = o.fmt; else delete b.fmt;
 }
-/* one list item becomes one paragraph */
-function itemLinks(b, k) {
-  const { runs } = linkRuns(b), t = b.items[k];
-  return (runs[k] || []).map((r) => ({ text: r.link.text, url: r.link.url, n: countBefore([t], r.link.text, 0, r.start) }));
+/* split a heading or paragraph at [a, z): the text after goes to nb, with its links and
+   marks. A link the split cuts through is removed, and returned; a mark is split. */
+function splitAnchors(b, nb, a, z) {
+  const unplaced = unplacedOf(b), keep = [], move = [], cut = [];
+  for (const x of anchorsOf(b)) {
+    if (x.e <= a) keep.push(x);
+    else if (x.s >= z) move.push(Object.assign({}, x, { s: x.s - z, e: x.e - z }));
+    else if (x.L) cut.push(x.L);
+    else { if (x.s < a) keep.push({ t: x.t, k: 0, s: x.s, e: a }); if (x.e > z) move.push({ t: x.t, k: 0, s: 0, e: x.e - z }); }
+  }
+  const t = b.text;
+  b.text = t.slice(0, a); nb.text = t.slice(z);
+  setAnchors(b, keep, unplaced); setAnchors(nb, move);
+  return cut;
+}
+/* a list item split at [a, z): the text after becomes item k + 1 */
+function splitItem(b, k, a, z) {
+  const unplaced = unplacedOf(b), out = [], cut = [];
+  for (const x of anchorsOf(b)) {
+    if (x.k < k || (x.k === k && x.e <= a)) out.push(x);
+    else if (x.k > k) out.push(Object.assign({}, x, { k: x.k + 1 }));
+    else if (x.s >= z) out.push(Object.assign({}, x, { k: k + 1, s: x.s - z, e: x.e - z }));
+    else if (x.L) cut.push(x.L);
+    else { if (x.s < a) out.push({ t: x.t, k, s: x.s, e: a }); if (x.e > z) out.push({ t: x.t, k: k + 1, s: 0, e: x.e - z }); }
+  }
+  const t = b.items[k];
+  b.items[k] = t.slice(0, a); b.items.splice(k + 1, 0, t.slice(z));
+  setAnchors(b, out, unplaced);
+  return cut;
+}
+/* list item k removed */
+function removeItem(b, k) {
+  const unplaced = unplacedOf(b);
+  const out = anchorsOf(b).filter((x) => x.k !== k).map((x) => (x.k > k ? Object.assign({}, x, { k: x.k - 1 }) : x));
+  b.items.splice(k, 1);
+  setAnchors(b, out, unplaced);
+}
+/* text k of block b becomes paragraph p */
+function slotAnchors(b, k, p) {
+  setAnchors(p, anchorsOf(b).filter((x) => x.k === k).map((x) => Object.assign({}, x, { k: 0, L: x.L && copyLink(x.L) })));
 }
 
-/* ---- in the Write view: underline the linked words behind the textarea ---- */
-function linkField(ta, b, item) {
-  const hl = el('div', { class: 'txhl', 'aria-hidden': 'true' });
-  const wrap = el('div', { class: 'txwrap' }, hl, ta);
-  ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'textAlign'].forEach((k) => { hl.style[k] = ta.style[k]; });
-  const remember = () => { author.lastText = { ta, id: b.id, item }; };
-  ['focus', 'select', 'keyup', 'mouseup'].forEach((ev) => ta.addEventListener(ev, remember));
-  ta.addEventListener('input', () => paintLinks(b));
-  wrap.dataset.item = String(item);
-  return wrap;
-}
-function paintLinks(b) {
-  const w = document.querySelector('.blk[data-id="' + b.id + '"]'); if (!w) return;
-  const { runs, missing } = linkRuns(b), texts = linkTexts(b);
-  const state = String(missing.length);
-  if (w.dataset.missing != null && w.dataset.missing !== state && author.sel === b.id) renderProps();   // keep the panel's "no longer in the text" right
-  w.dataset.missing = state;
-  w.querySelectorAll('.txwrap').forEach((wrap) => {
-    const k = +wrap.dataset.item, t = texts[k] || '', hl = wrap.querySelector('.txhl');
-    const parts = []; let p = 0;
-    for (const r of runs[k] || []) { if (r.start > p) parts.push(t.slice(p, r.start)); parts.push(el('mark', { class: 'lnk' }, t.slice(r.start, r.end))); p = r.end; }
-    parts.push(t.slice(p) + '\u200B');
-    hl.replaceChildren(...parts);
-  });
-}
+/* ---- in the Write view ---- */
 function linkCommand() {
-  const f = author.lastText, b = f && findBlock(f.id);
-  if (!b || !LINKABLE(b) || !f.ta.isConnected) { announce('Select the words to link in a heading, paragraph or list first.'); return; }
-  const s = f.ta.selectionStart, e = f.ta.selectionEnd;
-  if (s === e) {
-    const r = linkAt(b, f.item, s);
-    if (r) { selectBlock(b.id); focusLink(b, r.link); return; }
-    announce('Select the words to link first.'); f.ta.focus(); return;
+  const b = author.doc && findBlock(author.sel), f = author.lastText;
+  if (!b || !LINKABLE(b) || !f || f.id !== b.id || !f.el.isConnected) { announce('Select the words to link in a heading, paragraph, list, table or caption first.'); return; }
+  if (f.e <= f.s) {
+    const r = linkAt(b, f.item, f.s);
+    if (r) { focusLink(b, r.link); return; }
+    announce('Select the words to link first.'); f.el.focus(); return;
   }
-  const L = addLink(b, f.item, s, e);
-  if (!L) { announce('Select the words to link first.'); f.ta.focus(); return; }
-  author.sel = b.id;
+  const L = addLink(b, f.item, f.s, f.e);
+  if (!L) { announce('Select the words to link first.'); f.el.focus(); return; }
   changed('all');
   focusLink(b, L);
   announce('Link added to “' + clip(L.text, 60) + '”. Type where it goes.');
@@ -2480,7 +2554,7 @@ function linkSection(b) {
 /* ---- checks before export ---- */
 function linkFindings(d, add) {
   for (const b of d.blocks) {
-    if (!LINKABLE(b) || !(b.links || []).length) continue;
+    if (!LINKABLE(b) || !(b.links || []).length || (b.type === 'image' && !b.showCaption)) continue;
     const { missing } = linkRuns(b);
     for (const L of b.links) {
       const where = L.url ? ' to ' + clip(L.url, 50) : '';
@@ -2492,9 +2566,334 @@ function linkFindings(d, add) {
   }
 }
 function sanitizeLinks(b) {
-  if (!LINKABLE(b)) { delete b.links; return; }
-  if (!Array.isArray(b.links)) { delete b.links; return; }
-  b.links = b.links.filter((L) => L && typeof L.text === 'string' && L.text.trim()).map((L) => ({ text: L.text, url: typeof L.url === 'string' ? L.url : '', n: Number.isInteger(L.n) && L.n > 0 ? L.n : 0 }));
+  const n = (v) => (Number.isInteger(v) && v > 0 ? v : 0);
+  if (!LINKABLE(b) || !Array.isArray(b.fmt)) delete b.fmt;
+  else { b.fmt = b.fmt.filter((m) => m && typeof m.text === 'string' && m.text.trim() && (m.t === 'b' || m.t === 'i')).map((m) => ({ text: m.text, n: n(m.n), t: m.t })); if (!b.fmt.length) delete b.fmt; }
+  if (!LINKABLE(b) || !Array.isArray(b.links)) { delete b.links; return; }
+  b.links = b.links.filter((L) => L && typeof L.text === 'string' && L.text.trim()).map((L) => ({ text: L.text, url: typeof L.url === 'string' ? L.url : '', n: n(L.n) }));
+}
+/* ---------- authoring: rich text fields ----------
+   Headings, paragraphs, list items, captions and table cells are edited in
+   contenteditable fields, so single words can be bold, italic or linked.
+
+   The draft keeps plain text (b.text, b.items, b.caption, b.rows), so everything
+   that reads text keeps working. Beside it, links (b.links) and bold and italic
+   marks (b.fmt) are anchored to their words: { text, n }, the n-th occurrence of
+   those words across the block's texts (see resolveLinks and resolveMarks). A
+   mark switches its words from the style around them: bold words in a regular
+   paragraph, or regular words in a bold heading.
+
+   For editing, anchors become positions, { k, s, e } (text k, characters s to e),
+   which are easy to move when text is typed, split or joined; setAnchors turns
+   them back into words. A field is drawn from the model and read back from the
+   DOM after every edit, and redrawn only when what the browser made differs from
+   how the model draws, so typing never moves the caret. */
+
+const RICH = (b) => !!b && ['heading', 'paragraph', 'list', 'table', 'image'].includes(b.type);
+/* the block's texts, in the order anchors count occurrences across */
+function richTexts(b) {
+  if (b.type === 'list') return b.items;
+  if (b.type === 'table') return [b.caption || '', ...b.rows.flat()];
+  if (b.type === 'image') return [b.caption || ''];
+  return [b.text || ''];
+}
+function setRichText(b, k, s) {
+  if (b.type === 'list') b.items[k] = s;
+  else if (b.type === 'table') { if (k === 0) b.caption = s; else { const c = b.rows[0].length; b.rows[Math.floor((k - 1) / c)][(k - 1) % c] = s; } }
+  else if (b.type === 'image') b.caption = s;
+  else b.text = s;
+}
+/* the style a text is set in before marks: header cells and table captions are bold */
+function slotBase(b, k) {
+  if (b.type === 'table') {
+    if (k === 0) return { bold: true, italic: false };
+    const c = b.rows[0].length, r = Math.floor((k - 1) / c);
+    return { bold: !!((b.headerRow && r === 0) || (b.headerCol && (k - 1) % c === 0)), italic: false };
+  }
+  if (b.type === 'image') return { bold: false, italic: false };
+  const st = resolveStyle(b, author.doc || {}); return { bold: st.bold, italic: st.italic };
+}
+
+/* ---- anchors as positions ---- */
+function anchorsOf(b) {
+  const texts = richTexts(b), out = [];
+  resolveLinks(texts, b.links, false).runs.forEach((rs, k) => rs.forEach((r) => out.push({ L: r.link, k, s: r.start, e: r.end })));
+  resolveMarks(texts, b.fmt, false).flags.forEach((fl, k) => {
+    for (const [bit, t] of [[1, 'b'], [2, 'i']]) {
+      for (let j = 0; j < fl.length;) { if (!(fl[j] & bit)) { j++; continue; } let q = j; while (q < fl.length && fl[q] & bit) q++; out.push({ t, k, s: j, e: q }); j = q; }
+    }
+  });
+  return out;
+}
+const placedLinks = (b) => new Set(resolveLinks(richTexts(b), b.links, false).runs.flat().map((r) => r.link));
+/* positions -> b.links and b.fmt. Links that weren't placed before (their words had
+   already gone) are kept, so the checks still report them. */
+function setAnchors(b, anchors, unplaced) {
+  const texts = richTexts(b), links = [], flags = texts.map((t) => new Uint8Array(t.length));
+  for (const a of anchors) {
+    const t = texts[a.k]; if (t == null) continue;
+    let s = Math.max(0, a.s), e = Math.min(t.length, a.e);
+    while (s < e && /\s/.test(t[s])) s++;
+    while (e > s && /\s/.test(t[e - 1])) e--;
+    if (e <= s) continue;
+    if (a.L) {
+      if (links.includes(a.L)) continue;
+      a.L.text = t.slice(s, e); a.L.n = countBefore(texts, a.L.text, a.k, s); links.push(a.L);
+    } else for (let j = s; j < e; j++) flags[a.k][j] |= a.t === 'i' ? 2 : 1;
+  }
+  const fmt = [];
+  flags.forEach((fl, k) => {
+    for (const [bit, t] of [[1, 'b'], [2, 'i']]) {
+      for (let j = 0; j < fl.length;) {
+        if (!(fl[j] & bit)) { j++; continue; }
+        let q = j; while (q < fl.length && fl[q] & bit) q++;
+        let s = j, e = q; while (s < e && /\s/.test(texts[k][s])) s++; while (e > s && /\s/.test(texts[k][e - 1])) e--;
+        if (e > s) { const text = texts[k].slice(s, e); fmt.push({ text, n: countBefore(texts, text, k, s), t }); }
+        j = q;
+      }
+    }
+  });
+  const order = b.links || [];
+  b.links = order.filter((L) => links.includes(L) || (unplaced && unplaced.has(L))).concat(links.filter((L) => !order.includes(L)));
+  b.fmt = fmt;
+  if (!b.links.length) delete b.links;
+  if (!b.fmt.length) delete b.fmt;
+}
+const unplacedOf = (b) => { const p = placedLinks(b); return new Set((b.links || []).filter((L) => !p.has(L))); };
+const copyLink = (L) => ({ text: L.text, url: L.url, n: L.n });
+
+/* one block receives the texts of `sources`, joined (heading, paragraph: sep ' ') or as
+   items (list: sep null); returns its { links, fmt } */
+function carryAnchors(sources, sep) {
+  const out = []; let k = 0, off = 0;
+  for (const s of sources) {
+    if (!RICH(s)) continue;
+    const texts = richTexts(s), anchors = anchorsOf(s);
+    texts.forEach((t, i) => {
+      if (sep != null && !t.trim()) return;
+      for (const a of anchors) if (a.k === i) out.push(Object.assign({}, a, { k, s: a.s + off, e: a.e + off, L: a.L && copyLink(a.L) }));
+      if (sep == null) k++; else off += t.length + sep.length;
+    });
+  }
+  return out;
+}
+
+/* ---- the DOM side ---- */
+const fieldLinks = new WeakMap();      // block -> the links its fields' data-l numbers refer to
+function linkIdx(b, L) { let a = fieldLinks.get(b); if (!a) { a = []; fieldLinks.set(b, a); } let i = a.indexOf(L); if (i < 0) { i = a.length; a.push(L); } return i; }
+function fieldNodes(b, k, texts, runs, flags) {
+  const t = texts[k] || '', rs = runs[k] || [], fl = flags[k], out = [];
+  const runAt = (i) => rs.find((r) => r.start <= i && i < r.end) || null;
+  for (let p = 0; p < t.length;) {
+    const run = runAt(p), f0 = fl[p]; let q = p + 1;
+    while (q < t.length && runAt(q) === run && fl[q] === f0) q++;
+    const s = t.slice(p, q);
+    if (!run && !f0) out.push(document.createTextNode(s));
+    else {
+      const sp = el('span', {}, s);
+      if (f0 & 1) sp.dataset.b = '1';
+      if (f0 & 2) sp.dataset.i = '1';
+      if (run) { sp.className = 'lnk'; sp.dataset.l = String(linkIdx(b, run.link)); }
+      out.push(sp);
+    }
+    p = q;
+  }
+  return out;
+}
+function blockModel(b) {
+  const texts = richTexts(b);
+  return { texts, runs: resolveLinks(texts, b.links, false).runs, flags: resolveMarks(texts, b.fmt, false).flags };
+}
+/* redraw the fields of a block whose DOM differs from the model; the caret stays put */
+function syncFields(b, M) {
+  M = M || blockModel(b);
+  for (const f of blockFields(b)) {
+    const k = +f.dataset.k, want = el('div', {}, ...fieldNodes(b, k, M.texts, M.runs, M.flags));
+    if (want.innerHTML === f.innerHTML) continue;
+    const c = document.activeElement === f ? caretOf(f) : null;
+    f.replaceChildren(...want.childNodes);
+    if (c) setCaret(f, c.s, c.e);
+  }
+}
+const blockFields = (b) => [...document.querySelectorAll('.blk[data-id="' + b.id + '"] .rich')];
+const fieldAt = (id, k) => document.querySelector('.blk[data-id="' + id + '"] .rich[data-k="' + k + '"]');
+
+function offsetIn(f, node, off) { const r = document.createRange(); r.selectNodeContents(f); try { r.setEnd(node, off); } catch (e) { return 0; } return r.toString().length; }
+function caretOf(f) {
+  const s = getSelection(); if (!s.rangeCount) return null;
+  const r = s.getRangeAt(0); if (!f.contains(r.startContainer) || !f.contains(r.endContainer)) return null;
+  return { s: offsetIn(f, r.startContainer, r.startOffset), e: offsetIn(f, r.endContainer, r.endOffset) };
+}
+function pointAt(f, pos) {             // a caret at pos stays with the text before it
+  const w = document.createTreeWalker(f, NodeFilter.SHOW_TEXT); let acc = 0, last = null;
+  for (let n = w.nextNode(); n; n = w.nextNode()) { if (acc + n.data.length >= pos) return [n, pos - acc]; acc += n.data.length; last = n; }
+  return last ? [last, last.data.length] : [f, 0];
+}
+function setCaret(f, s, e) {
+  const r = document.createRange(), a = pointAt(f, s), z = e === s ? a : pointAt(f, e);
+  r.setStart(a[0], a[1]); r.setEnd(z[0], z[1]);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+}
+/* the field's text, with each character's marks and link */
+function readField(f) {
+  let t = ''; const fl = [], lk = [];
+  const w = document.createTreeWalker(f, NodeFilter.SHOW_TEXT);
+  const host = (n, a) => { const e = n.parentElement && n.parentElement.closest('[data-' + a + ']'); return e && e !== f && f.contains(e) ? e : null; };
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    const bits = (host(n, 'b') ? 1 : 0) | (host(n, 'i') ? 2 : 0), le = host(n, 'l'), li = le ? +le.dataset.l : -1;
+    t += n.data; for (let j = 0; j < n.data.length; j++) { fl.push(bits); lk.push(li); }
+  }
+  return { t, fl, lk };
+}
+
+/* after the browser edited field f: read it, tidy it, and store it */
+function richInput(b, f) {
+  const k = +f.dataset.k, R = readField(f);
+  let c = caretOf(f);
+  // no line breaks, non-breaking spaces or runs of spaces: the PDF has none, and anchors count words
+  let t = ''; const fl = [], lk = [];
+  for (let i = 0; i < R.t.length; i++) {
+    let ch = R.t[i]; if (/[\u00A0\n\r\t]/.test(ch)) ch = ' ';
+    if (ch === ' ' && t.endsWith(' ')) { if (c) { if (i < c.s) c.s--; if (i < c.e) c.e--; } continue; }
+    t += ch; fl.push(R.fl[i]); lk.push(R.lk[i]);
+  }
+  const unplaced = unplacedOf(b);
+  const anchors = anchorsOf(b).filter((a) => a.k !== k);
+  for (const [bit, tt] of [[1, 'b'], [2, 'i']]) for (let j = 0; j < fl.length;) { if (!(fl[j] & bit)) { j++; continue; } let q = j; while (q < fl.length && fl[q] & bit) q++; anchors.push({ t: tt, k, s: j, e: q }); j = q; }
+  const arr = fieldLinks.get(b) || [], seen = new Set();
+  for (let j = 0; j < lk.length;) {
+    const li = lk[j]; if (li < 0) { j++; continue; }
+    let q = j + 1; while (q < lk.length && lk[q] === li) q++;
+    const L = arr[li]; if (L && (b.links || []).includes(L) && !seen.has(L)) { seen.add(L); anchors.push({ L, k, s: j, e: q }); }
+    j = q;
+  }
+  const before = (b.links || []).length;
+  setRichText(b, k, t);
+  setAnchors(b, anchors, unplaced);
+  if ((b.links || []).length < before) announce('Link removed with its words.');
+  syncFields(b);
+  if (c && document.activeElement === f) { const now = caretOf(f); if (!now || now.s !== c.s || now.e !== c.e) setCaret(f, c.s, c.e); }
+  if (b.type === 'table' && k === 0) { const cap = document.getElementById('tCap'); if (cap && document.activeElement !== cap) cap.value = b.caption; }
+  changed('text');
+  rememberSel(f);
+}
+
+/* ---- the field ---- */
+function richField(b, k, attrs, keys) {
+  const base = slotBase(b, k);
+  const f = el('div', Object.assign({ class: 'tx rich', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'false', spellcheck: 'true', 'data-k': String(k),
+    'data-bb': base.bold ? '1' : null, 'data-bi': base.italic ? '1' : null }, attrs));
+  f.addEventListener('beforeinput', (e) => {
+    const t = e.inputType || '';
+    if (t === 'insertParagraph' || t === 'insertLineBreak' || t.startsWith('format') || t.startsWith('history')) e.preventDefault();
+  });
+  f.addEventListener('input', (e) => { if (!e.isComposing) richInput(b, f); });
+  f.addEventListener('compositionend', () => richInput(b, f));
+  f.addEventListener('paste', (e) => {
+    e.preventDefault();
+    const s = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\s+/g, ' ');
+    if (s) document.execCommand('insertText', false, s);
+  });
+  f.addEventListener('drop', (e) => { const ty = [...(e.dataTransfer ? e.dataTransfer.types : [])]; if (!ty.includes(DT_BLOCK) && !ty.includes(DT_INSERT)) e.preventDefault(); });
+  f.addEventListener('keydown', (e) => {
+    const mod = (e.ctrlKey || e.metaKey) && !e.altKey, key = e.key.toLowerCase();
+    if (mod && !e.shiftKey && (key === 'b' || key === 'i')) { e.preventDefault(); rememberSel(f); formatCommand(key); return; }
+    if (mod && !e.shiftKey && key === 'u') { e.preventDefault(); return; }
+    if (mod && !e.shiftKey && key === 'k') { e.preventDefault(); rememberSel(f); linkCommand(); return; }
+    if (mod && (key === 'z' || key === 'y')) {       // the draft's own history: the field is redrawn as you type, so the browser's can't follow
+      e.preventDefault(); e.stopPropagation();       // the redraw detaches this field: the document's shortcut handler mustn't undo again
+      if (key === 'z' && !e.shiftKey) undo(); else redo();
+      const g = fieldAt(b.id, k) || fieldsOf(b.id).find((x) => x.classList.contains('rich'));
+      if (g) { g.focus(); setCaret(g, g.textContent.length, g.textContent.length); }
+      return;
+    }
+    if (keys) keys(e, f);
+  });
+  f.addEventListener('focus', () => rememberSel(f));
+  f.addEventListener('focusout', (e) => {
+    const to = e.relatedTarget;
+    if (author.lastText && author.lastText.el === f && !(to && to.closest && to.closest('.toolbar, .props'))) author.lastText.s = author.lastText.e;
+  });
+  const M = blockModel(b);
+  f.append(...fieldNodes(b, k, M.texts, M.runs, M.flags));
+  return f;
+}
+const richValue = (f) => f.textContent;
+/* the whole block made bold (or italic, or not): marks of that kind go */
+function dropMarks(b, prop) {
+  const t = prop === 'bold' ? 'b' : prop === 'italic' ? 'i' : null;
+  if (!t || !b.fmt) return;
+  b.fmt = b.fmt.filter((m) => m.t !== t); if (!b.fmt.length) delete b.fmt;
+}
+
+/* the last place text was selected in, for the toolbar and Ctrl+B, Ctrl+I, Ctrl+K */
+function rememberSel(f) {
+  const w = f.closest('.blk'); if (!w) return;
+  const c = caretOf(f) || { s: f.textContent.length, e: f.textContent.length };
+  author.lastText = { el: f, id: w.dataset.id, item: +f.dataset.k, s: c.s, e: c.e };
+  updateFormatButtons();
+}
+document.addEventListener('selectionchange', () => {
+  const a = document.activeElement;
+  if (a && a.classList && a.classList.contains('rich')) rememberSel(a);
+});
+function textSel(b) {
+  const f = author.lastText;
+  if (!f || !b || f.id !== b.id || !f.el.isConnected || f.e <= f.s) return null;
+  return f;
+}
+/* B and I in the toolbar show the selected words' style when words are selected */
+function updateFormatButtons() {
+  const b = author.doc && findBlock(author.sel), f = textSel(b);
+  if (!f) { if (b && !isTexty(b)) ['tbBold', 'tbItalic'].forEach((id) => { const x = document.getElementById(id); if (x) x.disabled = true; }); return; }
+  ['tbBold', 'tbItalic'].forEach((id) => { const x = document.getElementById(id); if (x) x.disabled = false; });
+  const texts = richTexts(b), t = texts[f.item] || '', fl = resolveMarks(texts, b.fmt, false).flags[f.item], base = slotBase(b, f.item);
+  for (const [bit, id, on] of [[1, 'tbBold', base.bold], [2, 'tbItalic', base.italic]]) {
+    let all = true; for (let j = f.s; j < f.e; j++) if (!/\s/.test(t[j]) && on === !!(fl[j] & bit)) { all = false; break; }
+    const btn = document.getElementById(id); if (btn) btn.setAttribute('aria-pressed', all ? 'true' : 'false');
+  }
+}
+
+/* Bold or italic: on the selected words, or on the whole block when no words are selected */
+function formatCommand(key) {
+  const b = author.doc && findBlock(author.sel), f = textSel(b), t = key === 'b' ? 'b' : 'i', bit = t === 'b' ? 1 : 2;
+  const name = t === 'b' ? 'Bold' : 'Italic', prop = t === 'b' ? 'bold' : 'italic';
+  if (!f) {
+    if (!b || !isTexty(b)) { announce('Select words, or a heading, paragraph or list, first.'); return; }
+    const on = !resolveStyle(b, author.doc)[prop];
+    styleSelected(prop, on);
+    announce(name + (on ? ' on' : ' off') + ' for the whole block.');
+    return;
+  }
+  const texts = richTexts(b), k = f.item, txt = texts[k], base = slotBase(b, k)[prop];
+  const fl = resolveMarks(texts, b.fmt, false).flags[k];
+  let all = true; for (let j = f.s; j < f.e; j++) if (!/\s/.test(txt[j]) && base === !!(fl[j] & bit)) { all = false; break; }
+  const want = !all;                                 // what the words become
+  commitHistory();                                   // typing before it is a step of its own
+  const unplaced = unplacedOf(b), out = [];
+  for (const a of anchorsOf(b)) {
+    if (a.L || a.t !== t || a.k !== k || a.e <= f.s || a.s >= f.e) { out.push(a); continue; }
+    if (a.s < f.s) out.push({ t, k, s: a.s, e: f.s });
+    if (a.e > f.e) out.push({ t, k, s: f.e, e: a.e });
+  }
+  if (want !== base) out.push({ t, k, s: f.s, e: f.e });
+  setAnchors(b, out, unplaced);
+  // every word switched in a heading, paragraph or list: that is the block's style
+  let flipped = false;
+  if (isTexty(b) && (b.fmt || []).some((m) => m.t === t)) {
+    const fl2 = resolveMarks(texts, b.fmt, false).flags;
+    if (texts.every((s) => s.trim()) && texts.every((s, i) => s.split('').every((ch, j) => /\s/.test(ch) || fl2[i][j] & bit))) { b.style[prop] = !base; dropMarks(b, prop); flipped = true; }
+  }
+  const keep = { s: f.s, e: f.e }, wasIn = document.activeElement === f.el;
+  changed(flipped ? 'sheet' : 'format');             // not 'text': a format change is an undo step at once
+  const g = fieldAt(b.id, k);
+  if (g) {
+    if (g === f.el) syncFields(b);
+    if (wasIn || !document.activeElement || document.activeElement === document.body || g !== f.el) { g.focus(); setCaret(g, keep.s, keep.e); }
+    author.lastText = { el: g, id: b.id, item: k, s: keep.s, e: keep.e };
+  }
+  updateFormatButtons();
+  announce(name + (want ? ' on' : ' off') + ': “' + clip(txt.slice(keep.s, keep.e).trim(), 60) + '”.');
 }
 /* ---------- authoring: checks ---------- */
 function authorRules(d) {
@@ -2546,12 +2945,15 @@ function authorRules(d) {
     if (b.type === 'list' && !b.items.some((i) => i.trim())) add('error', 'List has no items', '1.3.1', b.id, 'Type at least one item, or delete the list.');
     const bad = new Set();
     const scan = (s, bold, italic, fam) => canShow(FONTS[fontKey(fam || d.font, bold, italic)], s).forEach((c) => bad.add(c));
-    if (TEXTY(b)) {
-      const st = resolveStyle(b, d);
-      if (b.type === 'list') b.items.forEach((i) => scan(i, st.bold, st.italic, st.font)); else scan(b.text, st.bold, st.italic, st.font);
+    if (RICH(b) && !(b.type === 'image' && !b.showCaption)) {
+      // each character in the style it is set in: the block's, or switched by a bold or italic mark
+      const texts = richTexts(b), fl = resolveMarks(texts, b.fmt, false).flags, fam = TEXTY(b) ? resolveStyle(b, d).font : d.font;
+      texts.forEach((t, k) => {
+        const base = slotBase(b, k), parts = ['', '', '', ''];
+        for (let j = 0; j < t.length; j++) parts[fl[k][j] & 3] += t[j];
+        parts.forEach((s, m) => { if (s) scan(s, base.bold !== !!(m & 1), base.italic !== !!(m & 2), fam); });
+      });
     }
-    if (b.type === 'image' && b.showCaption) scan(b.caption, false, false);
-    if (b.type === 'table') { scan(b.caption, true, false); b.rows.forEach((r, ri) => r.forEach((c, ci) => scan(c, (b.headerRow && ri === 0) || (b.headerCol && ci === 0), false))); }
     if (bad.size) add('error', 'The chosen font can’t show: ' + [...bad].slice(0, 6).join(' '), '1.3.1', b.id, 'These characters would not be readable in the PDF. Replace them or choose another font.');
   }
   linkFindings(d, add);
@@ -2647,14 +3049,17 @@ function renderEditor(opts) {
 }
 function fieldsOf(id) {
   const w = document.querySelector('.blk[data-id="' + id + '"]');
-  return w ? [...w.querySelectorAll('textarea, input, button.imgsel, button.pbbtn')] : [];
+  return w ? [...w.querySelectorAll('textarea, input, .rich, button.imgsel, button.pbbtn')] : [];
 }
 function focusBlock(id, idx, caret) {
   if (author.view !== 'write') { const box = document.querySelector('.pvbox[data-id="' + id + '"]'); if (box) box.focus(); return; }
   const f = fieldsOf(id); if (!f.length) return;
   const t = f[Math.max(0, Math.min(idx || 0, f.length - 1))];
   t.focus();
-  if (caret != null && typeof t.setSelectionRange === 'function') {
+  if (caret != null && t.classList.contains('rich')) {
+    const n = t.textContent.length, pos = caret === 'end' ? n : caret === 'start' ? 0 : Math.min(n, caret);
+    setCaret(t, pos, pos);
+  } else if (caret != null && typeof t.setSelectionRange === 'function') {
     const pos = caret === 'end' ? t.value.length : caret === 'start' ? 0 : caret;
     try { t.setSelectionRange(pos, pos); } catch (e) { /* not a text field */ }
   }
@@ -2672,7 +3077,7 @@ function renderBlock(b) {
   const w = el('div', { class: 'blk' + (author.sel === b.id ? ' sel' : '') + (author.multi.size > 1 && author.multi.has(b.id) ? ' multi' : ''), 'data-id': b.id });
   w.addEventListener('focusin', () => selectBlock(b.id));
   w.addEventListener('mousedown', (e) => {
-    const inText = e.target.closest('textarea, input');
+    const inText = e.target.closest('textarea, input, .rich');
     if (e.ctrlKey || e.metaKey || (e.shiftKey && !inText)) { if (e.target.closest('.grip')) return; e.preventDefault(); toggleMulti(b.id, e.shiftKey && !e.ctrlKey && !e.metaKey); return; }
     if (author.multi.size && !e.target.closest('.grip')) clearMulti();
     if (e.target === w) selectBlock(b.id);
@@ -2680,21 +3085,17 @@ function renderBlock(b) {
   w.append(el('span', { class: 'gut', 'aria-hidden': 'true' }, el('span', { class: 'selmark' }, '✓'),
     el('span', { class: 'grip', draggable: 'true', title: 'Drag to move. Drop onto another block to combine them.' }, '⠿'), chip(tag)));
   if (b.type === 'heading' || b.type === 'paragraph') {
-    const ta = el('textarea', { class: 'tx', rows: '1',
-      'aria-label': b.type === 'heading' ? 'Heading level ' + b.level : 'Paragraph', placeholder: b.type === 'heading' ? 'Heading text' : 'Type a paragraph' });
-    ta.value = b.text; applyTextStyle(ta, b);
-    ta.addEventListener('input', () => { b.text = ta.value.replace(/\n/g, ' '); autosize(ta); changed('text'); });
-    ta.addEventListener('keydown', (e) => textKeys(e, b, ta));
-    w.append(linkField(ta, b, 0));
+    const f = richField(b, 0, { 'aria-label': b.type === 'heading' ? 'Heading level ' + b.level : 'Paragraph', 'data-placeholder': b.type === 'heading' ? 'Heading text' : 'Type a paragraph' },
+      (e, g) => textKeys(e, b, g));
+    applyTextStyle(f, b);
+    w.append(f);
   } else if (b.type === 'list') {
     const L = el(['decimal', 'lower-alpha', 'upper-alpha', 'lower-roman', 'upper-roman'].includes(b.marker) ? 'ol' : 'ul', { class: 'ed-list', style: 'list-style-type:' + (b.marker === 'dash' ? '"– "' : b.marker) });
     const st = resolveStyle(b, author.doc); L.style.color = st.color;
     b.items.forEach((it, k) => {
-      const ta = el('textarea', { class: 'tx', rows: '1', 'aria-label': 'List item ' + (k + 1) + ' of ' + b.items.length, placeholder: 'List item' });
-      ta.value = it; applyTextStyle(ta, b);
-      ta.addEventListener('input', () => { b.items[k] = ta.value.replace(/\n/g, ' '); autosize(ta); changed('text'); });
-      ta.addEventListener('keydown', (e) => listKeys(e, b, k, ta));
-      const li = el('li', {}, linkField(ta, b, k)); li.style.fontSize = (st.size * PX) + 'px'; li.style.fontFamily = ta.style.fontFamily;
+      const f = richField(b, k, { 'aria-label': 'List item ' + (k + 1) + ' of ' + b.items.length, 'data-placeholder': 'List item' }, (e, g) => listKeys(e, b, k, g));
+      applyTextStyle(f, b);
+      const li = el('li', {}, f); li.style.fontSize = (st.size * PX) + 'px'; li.style.fontFamily = f.style.fontFamily;
       L.append(li);
     });
     w.append(L);
@@ -2710,25 +3111,25 @@ function renderBlock(b) {
     }
     w.append(btn);
     if (b.showCaption) {
-      const ta = el('textarea', { class: 'tx cap', rows: '1', 'aria-label': 'Image caption', placeholder: 'Caption' });
-      ta.value = b.caption;
-      ta.addEventListener('input', () => { b.caption = ta.value.replace(/\n/g, ' '); autosize(ta); changed('text'); });
-      w.append(ta);
+      const f = richField(b, 0, { 'aria-label': 'Image caption', 'data-placeholder': 'Caption' }, (e) => { if (e.key === 'Enter') e.preventDefault(); });
+      f.classList.add('cap'); w.append(f);
     }
   } else if (b.type === 'table') {
     ensureFace(author.doc.font);
     const t = el('table', { class: 'ed-table', style: 'font-size:' + ((b.size || 10) * PX) + 'px;font-family:\'' + FACE[author.doc.font] + '\',system-ui,sans-serif' });
-    if (b.caption.trim()) t.append(el('caption', {}, b.caption));
+    if (b.caption.trim()) t.append(el('caption', {}, richField(b, 0, { 'aria-label': 'Table caption' }, (e) => { if (e.key === 'Enter') e.preventDefault(); })));
     const tb = el('tbody');
     b.rows.forEach((row, r) => {
       const tr = el('tr');
       row.forEach((cell, c) => {
         const isH = (b.headerRow && r === 0) || (b.headerCol && c === 0);
-        const inp = el('input', { type: 'text', 'aria-label': (isH ? 'Header cell, ' : 'Cell, ') + 'row ' + (r + 1) + ', column ' + (c + 1) });
-        inp.value = cell;
-        inp.addEventListener('input', () => { b.rows[r][c] = inp.value; changed('text'); });
+        const inp = richField(b, 1 + r * row.length + c, { 'aria-label': (isH ? 'Header cell, ' : 'Cell, ') + 'row ' + (r + 1) + ', column ' + (c + 1) }, (e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          const g = r + 1 < b.rows.length && fieldAt(b.id, 1 + (r + 1) * row.length + c); if (g) { g.focus(); setCaret(g, g.textContent.length, g.textContent.length); }
+        });
+        inp.classList.add('cell');
         inp.addEventListener('focus', () => { const was = author.cell; author.cell = { id: b.id, r, c }; if (author.sel === b.id && (!was || was.id !== b.id || was.r !== r || was.c !== c)) updateCellTools(b); });
-        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (r + 1 < b.rows.length) focusBlock(b.id, (r + 1) * row.length + c); } });
         const cellEl = isH ? el('th', { scope: (b.headerRow && r === 0) ? 'col' : 'row' }, inp) : el('td', {}, inp);
         if (isH && b.headerFill) cellEl.style.background = b.headerFill;
         else if (b.stripes && r % 2 === (b.headerRow ? 0 : 1)) cellEl.style.background = '#F1F3F6';
@@ -2741,7 +3142,6 @@ function renderBlock(b) {
   } else if (b.type === 'pagebreak') {
     w.append(el('button', { type: 'button', class: 'pbbtn', 'aria-label': 'Page break' }, el('span', { class: 'pb', 'aria-hidden': 'true' }, 'Page break')));
   }
-  if (LINKABLE(b)) requestAnimationFrame(() => paintLinks(b));
   return w;
 }
 function svgIcon(paths, size) {
@@ -2750,34 +3150,32 @@ function svgIcon(paths, size) {
   if (size) { s.style.width = size + 'px'; s.style.height = size + 'px'; }
   s.innerHTML = paths; return s;
 }
-const linkKey = (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k';
-function textKeys(e, b, ta) {
-  if (linkKey(e)) { e.preventDefault(); author.lastText = { ta, id: b.id, item: 0 }; linkCommand(); return; }
+/* Enter splits the block at the selection; Backspace in an empty block deletes it */
+function textKeys(e, b, f) {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
-    const before = ta.value.slice(0, ta.selectionStart), after = ta.value.slice(ta.selectionEnd);
-    const nb = makeBlock('paragraph', { text: after.replace(/\n/g, ' ') });
-    const cut = splitLinks(b, nb, ta.selectionStart, ta.selectionEnd);
+    const c = caretOf(f) || { s: b.text.length, e: b.text.length };
+    const nb = makeBlock('paragraph', { text: '' });
+    const cut = splitAnchors(b, nb, c.s, c.e);
     if (cut.length) announce('The link on “' + clip(cut[0].text, 40) + '” was removed, because the block was split inside it.');
-    b.text = before.replace(/\n/g, ' ');
     if (b.type === 'paragraph') nb.style = Object.assign({}, b.style);
     insertAfter(b.id, nb);
     changed('all', { focusId: nb.id, caret: 'start' });
-  } else if (e.key === 'Backspace' && ta.value === '' && author.doc.blocks.length > 1) { e.preventDefault(); removeBlock(b.id); }
+  } else if (e.key === 'Backspace' && richValue(f) === '' && author.doc.blocks.length > 1) { e.preventDefault(); removeBlock(b.id); }
 }
-function listKeys(e, b, k, ta) {
-  if (linkKey(e)) { e.preventDefault(); author.lastText = { ta, id: b.id, item: k }; linkCommand(); return; }
+function listKeys(e, b, k, f) {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
-    if (ta.value === '' && k === b.items.length - 1 && b.items.length > 1) {
+    if (richValue(f) === '' && k === b.items.length - 1 && b.items.length > 1) {
       b.items.pop(); const nb = makeBlock('paragraph'); insertAfter(b.id, nb); changed('all', { focusId: nb.id }); return;
     }
-    const before = ta.value.slice(0, ta.selectionStart), after = ta.value.slice(ta.selectionEnd);
-    b.items[k] = before; b.items.splice(k + 1, 0, after);
+    const c = caretOf(f) || { s: b.items[k].length, e: b.items[k].length };
+    const cut = splitItem(b, k, c.s, c.e);
+    if (cut.length) announce('The link on “' + clip(cut[0].text, 40) + '” was removed, because the item was split inside it.');
     changed('sheet', { focusId: b.id, field: k + 1, caret: 'start' });
-  } else if (e.key === 'Backspace' && ta.value === '') {
+  } else if (e.key === 'Backspace' && richValue(f) === '') {
     e.preventDefault();
-    if (b.items.length > 1) { b.items.splice(k, 1); changed('sheet', { focusId: b.id, field: Math.max(0, k - 1), caret: 'end' }); }
+    if (b.items.length > 1) { removeItem(b, k); changed('sheet', { focusId: b.id, field: Math.max(0, k - 1), caret: 'end' }); }
     else removeBlock(b.id);
   }
 }
@@ -2975,7 +3373,7 @@ function radioRow(name, legend, options, current, onpick) {
 }
 function styleSection(b) {
   const d = author.doc, st = resolveStyle(b, d);
-  const S = (k, v) => { b.style[k] = v; changed('sheet'); };
+  const S = (k, v) => { b.style[k] = v; dropMarks(b, k); changed('sheet'); };
   const famSel = el('select', { id: 'propFont', class: 'input', 'aria-describedby': 'propFontHelp' }, fontOptions(b.style.font || '', 'Document default (' + (FAMILIES.find((f) => f[0] === d.font) || FAMILIES[0])[1] + ')'));
   const famHelp = el('span', { class: 'help', id: 'propFontHelp' }, (FAMILIES.find((f) => f[0] === st.font) || [0, 0, 0, ''])[3] + '.');
   famSel.addEventListener('change', () => { S('font', famSel.value || null); famHelp.textContent = (FAMILIES.find((f) => f[0] === resolveStyle(b, d).font) || [0, 0, 0, ''])[3] + '.'; refocus('propFont'); });
@@ -3083,7 +3481,7 @@ function renderProps() {
     host.append(tableTools(b));
   }
   if (b.type === 'pagebreak') host.append(el('p', { class: 'small muted', style: 'margin:10px 0 0' }, 'The next block starts on a new page. Page breaks are layout only and aren’t announced.'));
-  if (LINKABLE(b)) host.append(linkSection(b));
+  if (LINKABLE(b) && !(b.type === 'image' && !b.showCaption)) host.append(linkSection(b));
   if (TEXTY(b)) host.append(styleSection(b));
   const jt = joinTools(b); if (jt) host.append(jt);
   host.append(el('div', { class: 'blockacts' },
@@ -3146,7 +3544,8 @@ async function saveDraftFile() {
     else if (e && e.code !== 'declined') alert('The draft could not be saved here (' + (e.code || 'unavailable') + '). It is still kept in this browser.');
   }
 }
-function draftExtensionBlocked(data) {
+function draftExtensionBlocked(data, base) {
+  base = base || slug(author.doc.title);
   const dlg = $('#exportDialog'), body = $('#exportBody'), foot = $('#exportFoot');
   $('#expTitle').textContent = 'Save draft';
   body.replaceChildren(el('div', { class: 'blocked', role: 'alert' }, icon('warning'), el('span', {},
@@ -3155,14 +3554,19 @@ function draftExtensionBlocked(data) {
     el('p', { class: 'small' }, 'If you need a file now, you can save the same draft with a .json extension and rename it to .pwj afterwards. The editor opens both.'));
   const note = el('span', { class: 'small muted', 'aria-live': 'polite' });
   const alt = el('button', { type: 'button', class: 'btn', onclick: async () => {
-    try { await saveFile(slug(author.doc.title) + '.pwj.json', data, 'application/json'); note.textContent = 'Saved.'; }
+    try { await saveFile(base + '.pwj.json', data, 'application/json'); note.textContent = 'Saved.'; }
     catch (err) { note.textContent = err && err.code === 'declined' ? 'Download cancelled.' : 'That didn’t work either (' + ((err && err.code) || 'unavailable') + ').'; }
   } }, 'Save as .json instead');
   foot.replaceChildren(alt, note, el('button', { type: 'button', class: 'btn push', onclick: () => dlg.close() }, 'Close'));
   dlg.showModal(); alt.focus();
 }
 async function openDraftFile(file) {
-  try { const d = JSON.parse(await file.text()); if (!validDraft(d)) throw new Error('not a draft'); openDraft(d); }
+  try {
+    const d = JSON.parse(await file.text());
+    if (d && d.format === 'pwj-tag') { openTagDraft(d); return; }
+    if (!validDraft(d)) throw new Error('not a draft');
+    openDraft(d);
+  }
   catch (e) { showError('“' + file.name + '” is not a .pwj draft saved by this editor.'); }
 }
 
@@ -3388,6 +3792,7 @@ function updateToolbar() {
     bold.setAttribute('aria-pressed', st.bold ? 'true' : 'false');
     ital.setAttribute('aria-pressed', st.italic ? 'true' : 'false');
   } else { size.value = ''; bold.setAttribute('aria-pressed', 'false'); ital.setAttribute('aria-pressed', 'false'); }
+  updateFormatButtons();
   const i = blockIndex(author.sel), single = ids.length <= 1;
   $('#moveUpBtn').disabled = !single || i <= 0;
   $('#moveDownBtn').disabled = !single || i < 0 || i >= author.doc.blocks.length - 1;
@@ -3398,13 +3803,16 @@ function updateToolbar() {
 }
 function styleSelected(k, v) {
   const bs = selectedIds().map(findBlock).filter(isTexty);
-  bs.forEach((b) => { if (v == null || v === '') delete b.style[k]; else b.style[k] = v; });
+  bs.forEach((b) => { if (v == null || v === '') delete b.style[k]; else b.style[k] = v; dropMarks(b, k); });
   changed('sheet'); renderProps(); updateToolbar();
 }
 $('#tbFont').addEventListener('change', (e) => { styleSelected('font', e.target.value || null); refocus('tbFont'); });
 $('#tbSize').addEventListener('change', (e) => { const v = parseFloat(e.target.value); if (!isNaN(v)) styleSelected('size', Math.min(72, Math.max(7, v))); refocus('tbSize'); });
-$('#tbBold').addEventListener('click', () => { const on = $('#tbBold').getAttribute('aria-pressed') !== 'true'; styleSelected('bold', on); refocus('tbBold'); });
-$('#tbItalic').addEventListener('click', () => { const on = $('#tbItalic').getAttribute('aria-pressed') !== 'true'; styleSelected('italic', on); refocus('tbItalic'); });
+/* B and I: the selected words, or the whole block (see formatCommand). Pressing them with the
+   mouse leaves the focus, and the selection, in the text. */
+['tbBold', 'tbItalic', 'tbLink'].forEach((id) => $('#' + id).addEventListener('mousedown', (e) => { if (document.activeElement && document.activeElement.classList.contains('rich')) e.preventDefault(); }));
+$('#tbBold').addEventListener('click', () => { const inText = document.activeElement && document.activeElement.classList.contains('rich'); formatCommand('b'); if (!inText) refocus('tbBold'); });
+$('#tbItalic').addEventListener('click', () => { const inText = document.activeElement && document.activeElement.classList.contains('rich'); formatCommand('i'); if (!inText) refocus('tbItalic'); });
 $('#tbLink').addEventListener('click', linkCommand);
 $('#moveUpBtn').addEventListener('click', () => { moveBlock(-1); refocus('moveUpBtn'); });
 $('#moveDownBtn').addEventListener('click', () => { moveBlock(1); refocus('moveDownBtn'); });
@@ -3435,7 +3843,7 @@ function doCombine(ids, key) {
   const first = bs[0];
   key = key || typeKey(first);
   const out = combinedText(bs, key);
-  const links = carryLinks(bs);
+  const anchors = carryAnchors(bs);
   if (key === 'list') {
     first.marker = first.type === 'list' ? first.marker : (bs.find((b) => b.type === 'list') || {}).marker || 'disc';
     first.type = 'list'; first.items = out; delete first.text; delete first.level;
@@ -3444,7 +3852,7 @@ function doCombine(ids, key) {
     first.text = out;
     if (key === 'p') { first.type = 'paragraph'; delete first.level; } else { first.type = 'heading'; first.level = +key.slice(1); }
   }
-  if (links.length) first.links = links; else delete first.links;
+  putAnchors(first, anchors);
   const srcs = bs.map((b) => b.src).filter(Boolean);
   if (srcs.length > 1 && srcs.every((s) => s.page === srcs[0].page)) first.src = { page: srcs[0].page, rect: srcs.reduce((r, s) => union(r, s.rect), srcs[0].rect.slice()) };
   const gone = new Set(bs.slice(1).map((b) => b.id));
@@ -4579,6 +4987,40 @@ function sourceLinks(P, texts, idLists, matched) {
   });
 }
 
+/* Bold and italic words of the original, as marks: a run of text in a weight or style that
+   differs from the text around it (the block's, or a header cell's) is found in the block's
+   text, like a link. Headings are left alone: their weight is a matter of looks. */
+function sourceMarks(P, b, idLists) {
+  if (!P || b.type === 'heading') return;
+  const byId = new Map(P.items.map((it) => [it.id, it])), texts = richTexts(b), anchors = [];
+  idLists.forEach((ids, k) => {
+    const t = texts[k] || '', base = slotBase(b, k); let cursor = 0;
+    for (const id of ids || []) {
+      const it = byId.get(id); if (!it || !/[\p{L}\p{N}]/u.test(it.str)) continue;
+      const s = normText(it.str), at = t.indexOf(s, cursor); if (!s || at < 0) continue;
+      cursor = at + s.length;
+      if (!!it.bold !== base.bold) anchors.push({ t: 'b', k, s: at, e: at + s.length });
+      if (!!it.italic !== base.italic) anchors.push({ t: 'i', k, s: at, e: at + s.length });
+    }
+  });
+  if (!anchors.length) return;
+  // runs separated only by spaces or punctuation become one mark
+  anchors.sort((a, c) => a.k - c.k || (a.t < c.t ? -1 : a.t > c.t ? 1 : 0) || a.s - c.s);
+  const merged = [];
+  for (const a of anchors) {
+    const p = merged[merged.length - 1];
+    if (p && p.k === a.k && p.t === a.t && /^[\s,;:–-]*$/.test(texts[a.k].slice(p.e, a.s))) p.e = Math.max(p.e, a.e); else merged.push(Object.assign({}, a));
+  }
+  setAnchors(b, anchorsOf(b).filter((x) => x.L).concat(merged), unplacedOf(b));
+}
+/* the original's text items behind each of a rebuilt block's texts (see richTexts) */
+function sourceIds(b, s) {
+  if (b.type === 'list') return s.items.map((i) => i.items);
+  if (b.type === 'table') return [[], ...s.rows.flat().map((c) => c.items || [])];
+  if (b.type === 'image') return [s.caption ? s.caption.items || [] : []];
+  return [s.items];
+}
+
 async function rebuildFromAnalysis(name, X, R, progress) {
   const first = X.pages[0] || { w: 595, h: 842 };
   const pageSize = Math.abs(first.w - 612) < Math.abs(first.w - 595.28) ? 'Letter' : 'A4';
@@ -4633,9 +5075,9 @@ async function rebuildFromAnalysis(name, X, R, progress) {
           (s.headerCol ? 'The first column is marked as headers. ' : '') + 'Check every value is in the right cell, and that the header cells are right.' });
     }
     if (!b) continue;
-    const links = b.type === 'list' ? sourceLinks(X.pages[s.page], b.items, s.items.map((i) => i.items), matched)
-      : b.type === 'heading' || b.type === 'paragraph' ? sourceLinks(X.pages[s.page], [b.text], [s.items], matched) : [];
+    const ids = sourceIds(b, s), links = sourceLinks(X.pages[s.page], richTexts(b), ids, matched);
     if (links.length) { b.links = links; keptLinks += links.length; }
+    sourceMarks(X.pages[s.page], b, ids);
     b.src = src;
     blocks.push(b);
   }
@@ -4650,7 +5092,7 @@ async function rebuildFromAnalysis(name, X, R, progress) {
   for (const f of R.flags) item({ kind: 'layout', page: f.page, title: f.title, detail: f.detail, flag: f.kind });
   if (keptLinks) item({ kind: 'links', title: 'Check the ' + plural(keptLinks, 'link'), detail: 'Each link is on the same words as in the original. Check the words say where the link goes, and its address, in the properties panel.' });
   const lost = X.pages.flatMap((p) => p.links.filter((l) => l.url && !matched.has(l.id)).map((l) => l.url));
-  if (lost.length) item({ kind: 'links', title: plural(lost.length, 'link') + ' couldn’t be kept', detail: 'Their words weren’t found in the rebuilt text (for example, they were in a table or an image): ' +
+  if (lost.length) item({ kind: 'links', title: plural(lost.length, 'link') + ' couldn’t be kept', detail: 'Their words weren’t found in the rebuilt text (for example, they were in an image): ' +
     [...new Set(lost)].slice(0, 5).join(', ') + '. Select the words and add the link again, or write the address out in the text.' });
   if (X.fontsMissing.length) item({ kind: 'fonts', title: 'The original’s fonts weren’t embedded', detail: 'The rebuilt document uses PDF Wire’s embedded fonts instead (' + X.fontsMissing.slice(0, 4).join(', ') + (X.fontsMissing.length > 4 ? '…' : '') + ').', done: true });
   const removed = R.artifacts.map((a) => ({ page: a.page, text: a.kind === 'image' ? 'Image' : a.text, why: a.why }));
@@ -4863,7 +5305,7 @@ function replaceWithParagraphs(b, texts) {
   const i = blockIndex(b.id);
   const ps = texts.map((t, k) => [t, k]).filter(([t]) => t.trim()).map(([t, k]) => {
     const p = makeBlock('paragraph', { text: t }); if (b.src) p.src = b.src;
-    if (b.type === 'list' && b.items === texts) { const L = itemLinks(b, k); if (L.length) p.links = L; }
+    if (b.type === 'list' && b.items === texts) slotAnchors(b, k, p);
     return p;
   });
   if (!ps.length) ps.push(makeBlock('paragraph'));
@@ -4893,9 +5335,9 @@ function joinTools(b) {
   const out = [];
   if ((b.type === 'heading' || b.type === 'paragraph') && next && (next.type === 'paragraph' || next.type === 'heading'))
     out.push(el('button', { type: 'button', class: 'btn', onclick: () => {
-      const links = carryLinks([b, next]);
+      const anchors = carryAnchors([b, next]);
       b.text = joinLines([{ text: b.text }, { text: next.text }]);
-      if (links.length) b.links = links;
+      putAnchors(b, anchors);
       author.doc.blocks.splice(i + 1, 1);
       const rem = author.doc.remediation; if (rem) rem.items.forEach((it) => { if (it.blockId === next.id) it.blockId = b.id; });
       changed('all', { focusId: b.id, caret: 'end' }); announce('Joined with the next block.');
@@ -5453,7 +5895,7 @@ const rtRoleName = (r) => (RT_ROLES.find((x) => x[0] === r) || [r, r])[1];
 const rtFind = (id) => rt.T && rt.T.blocks.find((b) => b.id === id);
 const rtLabel = (b) => (b.role === 'Figure' ? (b.alt ? b.alt : 'Image, not described yet') : b.role === 'Table' ? 'Table, ' + b.rows.length + ' × ' + b.rows[0].length : b.text) || rtRoleName(b.role);
 
-function enterRetag(T) {
+function enterRetag(T, opts = {}) {
   rt.T = T; rt.page = 0; rt.crops = new Map(); rt.multi = new Set(); rt.past = []; rt.future = []; rt.zoom = 1;
   rt.sel = T.blocks[0] ? T.blocks[0].id : null;
   $('#rtTitle').value = T.title;
@@ -5463,7 +5905,8 @@ function enterRetag(T) {
   ls.value = T.lang || '';
   setMode('retag');
   renderRetag();
-  announce('Tag in place: ' + plural(T.blocks.length, 'item') + ' found in reading order. Check each one, then write the tagged PDF.');
+  rtSaveNote(''); if (!opts.quiet) rtSaveSoon();
+  if (!opts.quiet) announce('Tag in place: ' + plural(T.blocks.length, 'item') + ' found in reading order. Check each one, then write the tagged PDF.');
 }
 function renderRetag() { renderRtList(); renderRtProps(); renderRtSummary(); rtRenderPage(); rtUpdateToolbar(); }
 
@@ -5820,15 +6263,9 @@ async function rtWrite() {
     fill(body, el('div', { class: 'blocked', role: 'alert' }, icon('error'), el('span', {}, el('strong', { style: 'display:block' }, 'The tagged PDF could not be written'), el('span', { class: 'small' }, String(err && err.message || err)))));
   }
 }
-function rtClose() {
-  if (!confirm('Close tagging? Changes you made here are not saved.')) return;
-  rt.T = null;
-  setMode('home');
-}
 
 $('#rtWrite').addEventListener('click', rtWrite);
 $('#rtDescribe').addEventListener('click', () => describeTagImages());
-$('#rtCancel').addEventListener('click', rtClose);
 $('#rtPrev').addEventListener('click', () => { rt.page--; rtRenderPage(); });
 $('#rtNext').addEventListener('click', () => { rt.page++; rtRenderPage(); });
 $('#rtShowOrder').addEventListener('change', (e) => $('#rtSheet').classList.toggle('hide-order', !e.target.checked));
@@ -5843,14 +6280,14 @@ function rtSnap() {
   const T = rt.T;
   return JSON.stringify({ blocks: T.blocks, arts: T.artifacts.map((m) => [...m]), restored: T.removed.map((a) => !!a.restored) });
 }
-function rtBefore() { if (!rt.T) return; rt.past.push(rtSnap()); if (rt.past.length > 100) rt.past.shift(); rt.future = []; rtUpdateHistory(); }
+function rtBefore() { if (!rt.T) return; rtSaveSoon(); rt.past.push(rtSnap()); if (rt.past.length > 100) rt.past.shift(); rt.future = []; rtUpdateHistory(); }
 function rtApply(s) {
   const T = rt.T, o = JSON.parse(s);
   T.blocks = o.blocks; T.artifacts = o.arts.map((a) => new Map(a)); T.removed.forEach((a, i) => { a.restored = o.restored[i]; });
   rt.multi = new Set([...rt.multi].filter((id) => rtFind(id)));
   if (!rtFind(rt.sel)) rt.sel = T.blocks[0] ? T.blocks[0].id : null;
   rt.crops = new Map();
-  renderRetag();
+  renderRetag(); rtSaveSoon();
 }
 function rtUndo() { if (!rt.past.length) { announce('Nothing to undo.'); return; } rt.future.push(rtSnap()); rtApply(rt.past.pop()); rtUpdateHistory(); announce('Undone.'); }
 function rtRedo() { if (!rt.future.length) { announce('Nothing to redo.'); return; } rt.past.push(rtSnap()); rtApply(rt.future.pop()); rtUpdateHistory(); announce('Redone.'); }
@@ -6113,7 +6550,8 @@ function showRemChoice(name, X, R) {
         hasDraft ? el('span', { class: 'small', style: 'display:block;margin-top:4px;color:var(--warn)' }, 'This replaces the draft kept in this browser. Save it first if you want to keep it.') : null),
       choice('tag', 'Tag the original in place', 'Experimental',
         'Every page stays exactly as it looks. Tags, reading order, alternative text, a title, a language and bookmark-friendly headings are added around the existing content. Problems inside the content itself, such as low contrast, text that is really a picture, or fonts that aren’t embedded, can’t be fixed this way.',
-        conform.ua ? null : el('span', { class: 'small', style: 'display:block;margin-top:4px;color:var(--warn)' }, 'The tagged file won’t be able to claim PDF/UA: ' + conform.why.join('; ') + '.'))),
+        conform.ua ? null : el('span', { class: 'small', style: 'display:block;margin-top:4px;color:var(--warn)' }, 'The tagged file won’t be able to claim PDF/UA: ' + conform.why.join('; ') + '.'),
+        tagDraftMeta ? el('span', { class: 'small', style: 'display:block;margin-top:4px;color:var(--warn)' }, 'This replaces the tagging of “' + clip(tagDraftMeta.name, 50) + '” kept in this browser. Save it as a draft first if you want to keep it.') : null)),
     el('p', { class: 'small muted' }, 'Not sure? Try both: they start from the same analysis, and the results can be checked here before you download anything.'));
   const go = el('button', { type: 'button', class: 'btn primary', onclick: () => {
     const m = (document.querySelector('input[name="remMethod"]:checked') || {}).value;
@@ -6179,6 +6617,151 @@ $('#origPrev').addEventListener('click', () => { origPage--; drawOriginal(); });
 $('#origNext').addEventListener('click', () => { origPage++; drawOriginal(); });
 
 const REMEDIATE_API = { extractPdf, analyseLayout, rebuildFromAnalysis, prepareTagging, writeTagged, remSource, startRemediation };
+/* ---------- remediation: keeping tag-in-place work ----------
+   The tagging state is plain JSON: the snapshot undo already uses, plus the title and language.
+   The original PDF is kept beside it, because the tags point into its content.
+   In this browser: IndexedDB, saved as you work (PDFs are too big for localStorage).
+   As a file: a .pwj draft with the PDF inside, opened like any other draft.
+   On opening, the PDF is analysed again and the saved tags are put back. Each tag names
+   content units by number, so the unit count of every page is saved too: if it differs
+   (a different PDF, or a PDF Wire that numbers units differently) nothing is restored. */
+
+const TAG_DB = 'pdfwire-tagging', TAG_STORE = 'draft';
+let tagDraftMeta = null;            // { name, title, tags, saved } of the draft kept in this browser
+let rtSaveTimer = null, rtStored = null;
+
+function tagDbRun(mode, fn) {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('no IndexedDB')); return; }
+    const open = indexedDB.open(TAG_DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore(TAG_STORE);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result, tx = db.transaction(TAG_STORE, mode), store = tx.objectStore(TAG_STORE);
+      const r = fn(store);                                   // a request, or a list of them
+      tx.oncomplete = () => { db.close(); resolve(Array.isArray(r) ? r.map((q) => q.result) : r && r.result); };
+      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  });
+}
+
+function tagDraftState() {
+  const T = rt.T;
+  return { format: 'pwj-tag', version: 1, name: T.name, title: T.title, lang: T.lang, page: rt.page, saved: new Date().toISOString(),
+    size: T.bytes.length, units: T.model.map((m) => m.units.length), snap: JSON.parse(rtSnap()) };
+}
+const tagCount = (st) => st.snap.blocks.filter((b) => b.role !== 'Artifact').length;
+function validTagDraft(d) {
+  return !!(d && d.format === 'pwj-tag' && d.version === 1 && typeof d.name === 'string' && Array.isArray(d.units) &&
+    d.snap && Array.isArray(d.snap.blocks) && Array.isArray(d.snap.arts) && Array.isArray(d.snap.restored));
+}
+
+function rtSaveNote(t) { const c = $('#rtSaveChip'); if (c) c.textContent = t; }
+function rtSaveSoon() { if (!rt.T) return; clearTimeout(rtSaveTimer); rtSaveTimer = setTimeout(rtSaveNow, 600); }
+async function rtSaveNow() {
+  clearTimeout(rtSaveTimer); rtSaveTimer = null;
+  const T = rt.T; if (!T) return;
+  const st = tagDraftState();
+  try {
+    await tagDbRun('readwrite', (s) => {
+      if (rtStored !== T) s.put(T.bytes, 'pdf');       // the PDF once per tagging session, the state every time
+      return s.put(st, 'state');
+    });
+    rtStored = T;
+    tagDraftMeta = { name: st.name, title: st.title, tags: tagCount(st), saved: st.saved };
+    rtSaveNote('Kept in this browser');
+  } catch (e) {
+    console.warn(e);
+    rtSaveNote('Not kept in this browser: use Save draft');
+  }
+}
+async function loadTagDraftMeta() {
+  try {
+    const st = await tagDbRun('readonly', (s) => s.get('state'));
+    tagDraftMeta = validTagDraft(st) ? { name: st.name, title: st.title, tags: tagCount(st), saved: st.saved } : null;
+  } catch (e) { tagDraftMeta = null; }
+  return tagDraftMeta;
+}
+async function discardTagDraft() {
+  try { await tagDbRun('readwrite', (s) => { s.delete('pdf'); return s.delete('state'); }); } catch (e) { /* nothing kept */ }
+  tagDraftMeta = null; rtStored = null;
+}
+
+/* the PDF and its tagging state -> the tagging screen, as it was */
+async function resumeTagging(st, bytes) {
+  const dlg = $('#remDialog'), body = $('#remBody'), foot = $('#remFoot');
+  const status = el('p', { role: 'status', class: 'small muted' }, 'Opening “' + st.name + '”…');
+  $('#remTitle').textContent = 'Continue tagging';
+  fill(body, status); foot.replaceChildren();
+  if (!dlg.open) dlg.showModal();
+  try {
+    if (!pdfjsLib) throw new Error('the PDF engine (PDF.js) did not start');
+    if (st.size && st.size !== bytes.length) throw new Error('the PDF kept with it is incomplete');
+    const pdf = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+    const X = await extractPdf(pdf, { progress: (i, n) => { if (n > 4) status.textContent = 'Reading page ' + i + ' of ' + n + '…'; } });
+    const R = analyseLayout(X);
+    if (remSource.pdf) { try { remSource.pdf.loadingTask.destroy(); } catch (e) { /* ignore */ } }
+    Object.assign(remSource, { name: st.name, pdf, X, R, bytes: bytes.slice(), renders: new Map() });
+    const T = await prepareTagging(st.name, bytes, X, (t) => { status.textContent = t; });
+    const same = T.model.length === st.units.length && T.model.every((m, i) => m.units.length === st.units[i]);
+    if (!same) throw new Error('its tags no longer line up with the PDF. It may have been saved by a different version of PDF Wire');
+    T.title = st.title || T.title; T.lang = st.lang || '';
+    dlg.close();
+    enterRetag(T, { quiet: true });
+    rt.page = Math.min(Math.max(0, st.page || 0), T.Xp.pages.length - 1);
+    rtApply(JSON.stringify(st.snap));
+    rtStored = null; rtSaveNow();
+    announce('Tagging of ' + st.name + ' restored: ' + plural(T.blocks.filter((b) => b.role !== 'Artifact').length, 'tag') + '.');
+  } catch (err) {
+    console.error(err);
+    fill(body, el('div', { class: 'alert', role: 'alert' }, 'This tagging draft can’t be opened: ' + (err && err.message || err) + '.'));
+    fill(foot, el('button', { type: 'button', class: 'btn push', onclick: () => dlg.close() }, 'Close'));
+  }
+}
+async function continueTagDraft() {
+  try {
+    const [st, bytes] = await tagDbRun('readonly', (s) => [s.get('state'), s.get('pdf')]);
+    if (!validTagDraft(st) || !bytes) throw new Error('nothing is kept');
+    await resumeTagging(st, new Uint8Array(bytes));
+  } catch (e) { showError('The tagging kept in this browser can’t be opened (' + (e && e.message || e) + ').'); }
+}
+
+/* as a file */
+function bytesToB64(u) { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+async function saveTagDraftFile() {
+  if (!rt.T) return;
+  const st = tagDraftState(); st.pdf = bytesToB64(rt.T.bytes);
+  const data = JSON.stringify(st), base = slug(rt.T.title || rt.T.name.replace(/\.pdf$/i, '')) + '-tagging';
+  try { await saveFile(base + '.pwj', data, 'application/json'); announce('Tagging draft saved.'); rtSaveNote('Draft saved to a file'); }
+  catch (e) {
+    if (e && e.code === 'rejected_extension') draftExtensionBlocked(data, base);
+    else if (e && e.code !== 'declined') alert('The draft could not be saved here (' + (e.code || 'unavailable') + '). It is still kept in this browser.');
+  }
+}
+function openTagDraft(d) {
+  if (!validTagDraft(d) || typeof d.pdf !== 'string') throw new Error('not a tagging draft');
+  let bytes; try { bytes = b64bytes(d.pdf); } catch (e) { throw new Error('the PDF inside is damaged'); }
+  resumeTagging(d, bytes);
+}
+
+function tagDraftCard() {
+  const m = tagDraftMeta; if (!m) return null;
+  const when = new Date(m.saved);
+  return el('div', { class: 'card' }, el('h3', {}, 'Continue tagging'),
+    el('p', {}, '“' + clip(m.name, 70) + '”, ' + plural(m.tags, 'tag') + ', last changed ' + when.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) + '. Kept in this browser.'),
+    el('div', { class: 'actions' },
+      el('button', { type: 'button', class: 'btn primary', onclick: continueTagDraft }, 'Continue tagging'),
+      el('button', { type: 'button', class: 'btn', onclick: async () => {
+        if (!confirm('Discard the tagging of “' + m.name + '”? This can’t be undone.')) return;
+        await discardTagDraft(); renderHome(); announce('Tagging discarded.');
+      } }, 'Discard')));
+}
+
+document.addEventListener('input', () => { if (state.mode === 'retag') rtSaveSoon(); }, true);
+document.addEventListener('change', () => { if (state.mode === 'retag') rtSaveSoon(); }, true);
+window.addEventListener('pagehide', () => { if (rtSaveTimer) rtSaveNow(); });
+$('#rtSaveBtn').addEventListener('click', saveTagDraftFile);
+loadTagDraftMeta().then(() => { if (state.mode === 'home') renderHome(); });
 /* ---------- wiring ---------- */
 /* Check: the current draft as it would be exported, else the open PDF, else choose one */
 async function checkMode() {
@@ -6217,7 +6800,7 @@ $('#backToEdit').addEventListener('click', () => enterAuthor({ focusId: author.s
 $('#saveDraftBtn').addEventListener('click', saveDraftFile);
 $('#exportBtn').addEventListener('click', openExport);
 document.querySelectorAll('[data-insert]').forEach((b) => b.addEventListener('click', () => doInsert(b.dataset.insert)));
-$('#homeBtn').addEventListener('click', () => setMode('home'));
+$('#homeBtn').addEventListener('click', async () => { if (rtSaveTimer) await rtSaveNow(); setMode('home'); });
 $('#modeWrite').addEventListener('click', () => { if (author.doc) { if (state.mode !== 'author') enterAuthor({ focusId: author.sel }); setView('write'); } else openDocDialog('new'); });
 $('#modePages').addEventListener('click', () => { if (!author.doc) return; if (state.mode !== 'author') enterAuthor({}); setView('pages'); });
 $('#modeCheck').addEventListener('click', checkMode);

@@ -9,7 +9,7 @@ const rtRoleName = (r) => (RT_ROLES.find((x) => x[0] === r) || [r, r])[1];
 const rtFind = (id) => rt.T && rt.T.blocks.find((b) => b.id === id);
 const rtLabel = (b) => (b.role === 'Figure' ? (b.alt ? b.alt : 'Image, not described yet') : b.role === 'Table' ? 'Table, ' + b.rows.length + ' × ' + b.rows[0].length : b.text) || rtRoleName(b.role);
 
-function enterRetag(T) {
+function enterRetag(T, opts = {}) {
   rt.T = T; rt.page = 0; rt.crops = new Map(); rt.multi = new Set(); rt.past = []; rt.future = []; rt.zoom = 1;
   rt.sel = T.blocks[0] ? T.blocks[0].id : null;
   $('#rtTitle').value = T.title;
@@ -19,7 +19,8 @@ function enterRetag(T) {
   ls.value = T.lang || '';
   setMode('retag');
   renderRetag();
-  announce('Tag in place: ' + plural(T.blocks.length, 'item') + ' found in reading order. Check each one, then write the tagged PDF.');
+  rtSaveNote(''); if (!opts.quiet) rtSaveSoon();
+  if (!opts.quiet) announce('Tag in place: ' + plural(T.blocks.length, 'item') + ' found in reading order. Check each one, then write the tagged PDF.');
 }
 function renderRetag() { renderRtList(); renderRtProps(); renderRtSummary(); rtRenderPage(); rtUpdateToolbar(); }
 
@@ -376,15 +377,9 @@ async function rtWrite() {
     fill(body, el('div', { class: 'blocked', role: 'alert' }, icon('error'), el('span', {}, el('strong', { style: 'display:block' }, 'The tagged PDF could not be written'), el('span', { class: 'small' }, String(err && err.message || err)))));
   }
 }
-function rtClose() {
-  if (!confirm('Close tagging? Changes you made here are not saved.')) return;
-  rt.T = null;
-  setMode('home');
-}
 
 $('#rtWrite').addEventListener('click', rtWrite);
 $('#rtDescribe').addEventListener('click', () => describeTagImages());
-$('#rtCancel').addEventListener('click', rtClose);
 $('#rtPrev').addEventListener('click', () => { rt.page--; rtRenderPage(); });
 $('#rtNext').addEventListener('click', () => { rt.page++; rtRenderPage(); });
 $('#rtShowOrder').addEventListener('change', (e) => $('#rtSheet').classList.toggle('hide-order', !e.target.checked));
@@ -399,14 +394,14 @@ function rtSnap() {
   const T = rt.T;
   return JSON.stringify({ blocks: T.blocks, arts: T.artifacts.map((m) => [...m]), restored: T.removed.map((a) => !!a.restored) });
 }
-function rtBefore() { if (!rt.T) return; rt.past.push(rtSnap()); if (rt.past.length > 100) rt.past.shift(); rt.future = []; rtUpdateHistory(); }
+function rtBefore() { if (!rt.T) return; rtSaveSoon(); rt.past.push(rtSnap()); if (rt.past.length > 100) rt.past.shift(); rt.future = []; rtUpdateHistory(); }
 function rtApply(s) {
   const T = rt.T, o = JSON.parse(s);
   T.blocks = o.blocks; T.artifacts = o.arts.map((a) => new Map(a)); T.removed.forEach((a, i) => { a.restored = o.restored[i]; });
   rt.multi = new Set([...rt.multi].filter((id) => rtFind(id)));
   if (!rtFind(rt.sel)) rt.sel = T.blocks[0] ? T.blocks[0].id : null;
   rt.crops = new Map();
-  renderRetag();
+  renderRetag(); rtSaveSoon();
 }
 function rtUndo() { if (!rt.past.length) { announce('Nothing to undo.'); return; } rt.future.push(rtSnap()); rtApply(rt.past.pop()); rtUpdateHistory(); announce('Undone.'); }
 function rtRedo() { if (!rt.future.length) { announce('Nothing to redo.'); return; } rt.past.push(rtSnap()); rtApply(rt.future.pop()); rtUpdateHistory(); announce('Redone.'); }

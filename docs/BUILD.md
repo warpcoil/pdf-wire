@@ -33,7 +33,8 @@ src/
 │   ├── audit-report.js     HTML accessibility report
 │   ├── pdf-writer.js       Layout and tagged PDF/UA-1 writer (buildPdf)
 │   ├── author-model.js     Authoring model; loading fonts for on-screen display
-│   ├── author-links.js     Links: anchored to their words, editing, panel, checks
+│   ├── author-links.js     Links: anchored to their words, panel, checks
+│   ├── author-rich.js      Rich text fields: bold, italic and links on words
 │   ├── author-checks.js    Live authoring checks
 │   ├── author-write-view.js  Document lifecycle and the Write view
 │   ├── author-pages-view.js  Pages view (real page preview)
@@ -47,6 +48,7 @@ src/
 │   │                         table and block tools
 │   ├── remediate-tag.js      Remediation: tag in place (content lexer, probe, writer; uses pdf-lib)
 │   ├── remediate-tag-view.js Remediation: the tag-in-place review screen
+│   ├── remediate-tag-draft.js Remediation: keeping tag-in-place work (IndexedDB, .pwj)
 │   ├── remediate-ui.js       Remediation: choosing a method, entry points
 │   └── wiring.js           Event listeners and start-up
 └── generated/
@@ -236,7 +238,7 @@ Notes list the requested characters each family lacks, so a font update that los
 
 ## Smoke test
 
-`build/smoke-test.mjs` opens `index.html` in headless Chromium and exports `examples/riverside-visitor-guide.pwj` once in every font family, with bold and italic blocks so all 80 fonts are used. Each PDF goes through the same release-gate audit as a real export. It also exports the example's links and a link that crosses a page break, and checks each has its link annotations. The test fails if any export throws, the audit finds an error, a link annotation is missing, the built-in interface fonts don't load, or the page requests anything from another site (other than the visit counter).
+`build/smoke-test.mjs` opens `index.html` in headless Chromium and exports `examples/riverside-visitor-guide.pwj` once in every font family, with bold and italic blocks so all 80 fonts are used. Each PDF goes through the same release-gate audit as a real export. It also exports the example's links (including one in a table caption) and a link that crosses a page break, and checks each has its link annotations. A rich-text document, with bold and italic words and links in a paragraph, a list, a table cell and a caption, is exported, checked for all four font styles, and then rebuilt from its own export: every mark and link must come back on the same words. The test fails if any export throws, the audit finds an error, a link annotation is missing, the built-in interface fonts don't load, or the page requests anything from another site (other than the visit counter).
 
 ```
 cd build
