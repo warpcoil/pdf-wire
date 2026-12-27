@@ -12,7 +12,7 @@ async function saveFile(filename, data, type) {
 
 let remSeq = 0;
 async function startRemediation(bytes, name) {
-  if (!pdfjsLib) { showError('The PDF engine did not load. Check your connection and reload the page.'); return; }
+  if (!pdfjsLib) { showError('The PDF engine (PDF.js) did not start. Reload the page; if it happens again, try an up-to-date browser.'); return; }
   const seq = ++remSeq;
   const dlg = $('#remDialog'), body = $('#remBody'), foot = $('#remFoot');
   const status = el('p', { role: 'status', class: 'small muted' }, 'Reading “' + name + '”…');
@@ -21,13 +21,13 @@ async function startRemediation(bytes, name) {
   $('#remTitle').textContent = 'Remediate a PDF';
   if (!dlg.open) dlg.showModal();
   try {
-    if (remSource.pdf) { try { remSource.pdf.destroy(); } catch (e) { /* ignore */ } }
+    if (remSource.pdf) { try { remSource.pdf.loadingTask.destroy(); } catch (e) { /* ignore */ } }
     Object.assign(remSource, { name: '', pdf: null, X: null, R: null, bytes: null, renders: new Map() });
     const task = pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false });
     task.onPassword = () => { task.destroy(); };
     const pdf = await task.promise;
     const X = await extractPdf(pdf, { cancelled: () => seq !== remSeq, progress: (i, n) => { if (n > 4) status.textContent = 'Reading page ' + i + ' of ' + n + '…'; } });
-    if (!X || seq !== remSeq) { pdf.destroy(); return; }
+    if (!X || seq !== remSeq) { pdf.loadingTask.destroy(); return; }
     status.textContent = 'Working out the structure…';
     await new Promise((r) => setTimeout(r, 0));
     const R = analyseLayout(X);

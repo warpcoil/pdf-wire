@@ -423,7 +423,8 @@ The app works with a keyboard alone. Every control is reachable with **Tab**, an
 | "Text contrast is 2.3:1 (needs 4.5:1)" | Choose a darker text colour. The reading next to the colour picker updates as you change it. |
 | A remediated page reads in the wrong order | Rebuild: use **Move up** and **Move down**, and **Compare with original**. Tag in place: use **Move up** and **Move down** on the tag. Pages with columns or sidebars are flagged in the review. |
 | A table came out wrong after remediation | Rebuild: fix it with the table tools, or turn it into paragraphs. Tag in place: merge split rows or columns, or read it as paragraphs. |
-| "The tagging engine (pdf-lib) could not be downloaded" | Tag in place loads pdf-lib from cdnjs the first time. Check your connection, or rebuild instead. |
+| "The PDF engine (PDF.js) did not start" | Reload the page. If it happens again, update your browser: PDF Wire needs a browser from 2023 or later. |
+| "The tagging engine (pdf-lib) could not start" | Reload the page and try again, or rebuild instead. |
 | "This PDF is encrypted, so it can't be tagged in place" | Remove the protection with the tool that added it, or rebuild instead. |
 | **Combine** is greyed out | Select at least one heading, paragraph or list. Images, tables and page breaks can't be combined. When tagging in place, the tags must be on the same page. |
 | "Heading level skipped" | Change the heading level in the properties panel, or add the missing level above it. |

@@ -71,6 +71,11 @@ const chip = (role) => el('span', { class: 'chip', style: '--c:' + typeColor(rol
 /* ---------- PDF.js setup ---------- */
 const pdfjsLib = window.pdfjsLib;
 let OPS, Util, IMAGE_OPS;
+// The point p transformed by the matrix m, as a new point. (PDF.js 5 and
+// later change Util.applyTransform to transform p in place.)
+const applyTransform = (p, m) => [p[0] * m[0] + p[1] * m[2] + m[4], p[0] * m[1] + p[1] * m[3] + m[5]];
+// A PDF rectangle [x0, y0, x1, y1] in a page viewport's coordinates (CSS pixels).
+const viewportRect = (vp, r) => [...applyTransform([r[0], r[1]], vp.transform), ...applyTransform([r[2], r[3]], vp.transform)];
 if (pdfjsLib) {
   OPS = pdfjsLib.OPS; Util = pdfjsLib.Util;
   IMAGE_OPS = new Set(['paintImageXObject', 'paintImageMaskXObject', 'paintInlineImageXObject',

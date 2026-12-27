@@ -24,7 +24,9 @@ src/
 │   ├── appbar.html         Header (mode tabs) and the audit, tag-in-place and editor toolbars
 │   ├── workspace.html      Panes, status bar, live region, hidden file input
 │   └── dialogs.html        Document settings, font licences, export, report, combine
-├── js/                     App code, in load order:
+├── js/
+│   ├── pdfjs-loader.js     Starts PDF.js from VENDOR (own <script>, before the app)
+│   │                       App code, in load order:
 │   ├── helpers.js          $, el(), icons, reference data, PDF.js setup, state
 │   ├── audit-loading.js    Opening PDFs and drafts
 │   ├── audit-analysis.js   Reading the tag tree, marked content and metadata
@@ -84,7 +86,8 @@ So:
 - A top-level `const`, `let` or `function` in one file is visible in every other file. There are no imports or exports.
 - **Order matters** for code that runs at load time. Function declarations are hoisted, but a `const` must be defined in an earlier file (or earlier in the same file) than any code that *runs* immediately and uses it. Code inside functions can use anything.
 - Two files can't declare the same top-level name. The browser reports a `SyntaxError` and the app doesn't start.
-- `FONTDATA`, `FONTMETA`, `SAMPLE_PDF_B64` and `REMEDIATE_SAMPLE_B64` come from a separate `<script>` before the app, so they're globals.
+- `FONTDATA`, `FONTMETA`, `SAMPLE_PDF_B64`, `REMEDIATE_SAMPLE_B64` and `VENDOR` come from a separate `<script>` before the app, so they're globals.
+- The app's code runs inside `(async function () { … })()` and starts with `await window.pdfjsReady`, so `pdfjsLib` is set (or `null` if PDF.js couldn't start) before any of it runs.
 - Editors may flag names from other files as undefined. That's expected.
 
 `window.__app` (set in `wiring.js`) exposes `buildPdf`, `auditBytes`, the app state and the remediation functions (`remediate`) for the tests and for debugging in the browser console.
@@ -101,8 +104,14 @@ build/
 ├── check-tagged.py        Independent structure check for tagged PDFs (pikepdf)
 ├── remediation-fixtures.py  Makes the ReportLab test PDFs in examples/remediation/
 ├── package.json      Dependencies for the smoke test (Playwright)
+├── package.py        Packs a release: the site zip and the csm deploy archive (CI)
 ├── .gitignore        Ignores .cache/ and node_modules/
 └── .cache/           Downloaded source fonts (not committed)
+
+vendor/
+├── vendor.json       Library versions, the files taken from each npm package, and their SHA-256
+├── pdfjs/            PDF.js (legacy build), its worker, the OpenJPEG and JBIG2 decoders, licences
+└── pdf-lib/          pdf-lib and its licence
 ```
 
 ## Day-to-day workflow
@@ -115,9 +124,9 @@ build/
 ## Requirements
 
 - **Python 3.9 or later.** `compile` needs nothing else.
-- **fontTools** for `fonts` and `check`: `pip install -r build/requirements.txt`
+- **fontTools** for `fonts` and `check`: `pip install -r build/requirements.txt` (the pinned version needs Python 3.11 or later)
 - **Internet access** for `fonts` only. Source fonts are downloaded from `raw.githubusercontent.com` and cached in `build/.cache/`.
-- Optional, for the smoke test: **Node.js 18 or later**.
+- Optional, for the smoke and remediation tests: **Node.js 18 or later**; for `check-tagged.py`, **pikepdf**.
 
 On Windows, use `py` in place of `python` if `python` isn't on your path.
 
@@ -131,6 +140,8 @@ Run from the repository root.
 | `python build/build.py check` | Checks `index.html`: that it matches `src/`, and that the fonts and licence data are valid. Exits with status 1 on any error. |
 | `python build/build.py fonts` | Downloads, instances and subsets the fonts. Writes `src/generated/fontdata.json` and `src/generated/fontmeta.json`. Takes about a minute. Doesn't touch `index.html`; run `compile` afterwards. |
 | `python build/build.py all` | `fonts`, then `compile`, then `check`. |
+| `python build/build.py build-number` | Prints the test build number. Fails if the places that show it (step 4 of [Before a release](#before-a-release)) don't all agree; `check` reports that too. |
+| `python build/build.py vendor` | Downloads the PDF.js and pdf-lib versions named in `vendor/vendor.json` from npm, checks each package against npm's published SHA-512, copies the listed files into `vendor/` and records their SHA-256. Run `compile` afterwards. |
 
 The generated font files are committed, so a fresh clone can be compiled straight away, without fontTools or a network connection. Font builds are reproducible: running `fonts` again with the same `fonts.json` and google/fonts revision gives byte-identical files, so git only shows a change when a font really changed.
 
@@ -210,6 +221,8 @@ Errors (the command fails):
 - `FONTMETA.ofl` matches `OFL.txt`
 - `FONT-LICENSES.md` has a row for every family
 - `SAMPLE_PDF_B64` matches `examples/riverside-sample-with-problems.pdf`, and `REMEDIATE_SAMPLE_B64` matches `examples/remediation/untagged-council-report.pdf`
+- every file in `vendor/` matches its SHA-256 in `vendor/vendor.json` (checked by `compile` too)
+- the test build number is the same in all five places it appears
 
 Warnings:
 
@@ -230,7 +243,7 @@ npx playwright install chromium
 npm test
 ```
 
-PDF.js loads from cdnjs, as it does for users. To run offline, set `PDFJS_DIR` to a folder containing `pdf.min.js` and `pdf.worker.min.js` from PDF.js 3.11.174. The test blocks the analytics counter, so runs aren't counted as visits.
+PDF.js is built into `index.html`, so the test runs offline. It blocks the analytics counter and Google Fonts, so runs aren't counted as visits.
 
 ## Remediation tests
 
@@ -246,8 +259,6 @@ python check-tagged.py .cache/remediated/*-tagged.pdf
 python check-tagged.py .cache/remediated/two-column-newsletter-tagged.pdf --original ../examples/remediation/two-column-newsletter.pdf --render
 ```
 
-Tag in place also needs pdf-lib, which loads from cdnjs like PDF.js. For an offline run, put `pdf-lib.min.js` from pdf-lib 1.17.1 in the `PDFJS_DIR` folder too.
-
 To change the ReportLab test files, edit and run `python build/remediation-fixtures.py` (needs `reportlab` and `pillow`). How the other test files were made is described in `examples/remediation/README.md`. [REMEDIATION.md](REMEDIATION.md#8-testing) lists the current results.
 
 ## Before a release
@@ -258,13 +269,33 @@ To change the ReportLab test files, edit and run `python build/remediation-fixtu
 4. Update the test build number in the `<title>` in `src/index.html`, the brand in `src/html/appbar.html`, the producer in `src/js/pdf-writer.js`, the report footer in `src/js/audit-report.js`, and `README.md`.
 5. If the website should offer the new build, run `python wordpress/build-theme.py` and upload `wordpress/dist/pdf-wire-theme.zip`.
 6. Commit `src/`, `index.html` and any other changes together. `build/.cache/`, `wordpress/dist/` and `wordpress/theme/pdf-wire/editor/` are not committed.
+7. Merge to `main`. CI tests it again and publishes the release (see below); deploy it from there.
+
+## Continuous integration
+
+`.forgejo/workflows/build.yml` runs on Forgejo Actions, on the runner's Ubuntu 24.04 image (Python 3.12, which `fonttools` needs). The test job installs Playwright's Chromium with `npx playwright install --with-deps chromium`:
+
+- **Every pull request and push:** `build.py check`, the smoke test, the remediation tests and `check-tagged.py`. If a test fails, the tagged PDFs are kept as a workflow artifact for three days.
+- **Every push to `main`** (or a manual run): after the tests pass, a Forgejo release `v<test build>.<n>`, for example `v7.0`, then `v7.1` for the next push. Changing the test build number starts again at `.0`. The release holds `pdf-wire-<version>.zip` (the site), `pdf-wire-<version>-deploy.tar.gz` (the same files under `code/`, for `csm sites deploy`) and `SHA256SUMS.txt`, all made by `python build/package.py <version>`.
+
+The workflow has no access to the live site. The release notes give the command that deploys the build to app.pdfwire.com from a cluster node; csm checks the site afterwards and rolls the deploy back by itself if the site got worse.
+
+## PDF.js and pdf-lib
+
+Both libraries are built into `index.html`, so the app works offline and opened from disk, and needs nothing from a CDN:
+
+- **PDF.js 6.5.438** (Apache 2.0): the legacy build, which supports the widest range of browsers, its worker, and the OpenJPEG and JBIG2 WebAssembly decoders for JPEG 2000 and JBIG2 images
+- **pdf-lib 1.17.1** (MIT), started the first time a PDF is tagged in place
+
+`compile` puts them into `VENDOR`, in the data `<script>`, as JavaScript strings (with every `<` escaped, so nothing in them can end the script). `src/js/pdfjs-loader.js` imports PDF.js from a blob URL and starts its worker from another. Chromium doesn't allow a module worker from a blob URL when the page is opened from disk (`file://`): there the loader detects that and runs the worker's code on the main thread instead, which still works, more slowly on large files. When PDF.js needs a decoder, the loader hands it the bytes from `VENDOR.wasm`, so nothing is fetched. The loader also wraps `getDocument`, adding those options and `fontExtraProperties` (remediation reads each font's name), and copies the bytes it's given, because PDF.js transfers them to its worker.
+
+Pages are served with any Content Security Policy that allows `blob:` for scripts and workers (`script-src` and `worker-src`), or with none.
+
+To update either library, change its `version` in `vendor/vendor.json`, run `python build/build.py vendor`, then `compile`, and run the tests. PDF.js's API changes between major versions: the notes in `src/js/pdfjs-loader.js` and the tests are the place to start.
 
 ## Runtime dependencies
 
-Three resources are not built into `index.html` and load from public CDNs:
+Two resources are not built into `index.html`, and both are optional:
 
-- **PDF.js 3.11.174** from `cdnjs.cloudflare.com`
-- **pdf-lib 1.17.1** from `cdnjs.cloudflare.com`, only when a PDF is tagged in place (see `PDFLIB_URL` in `src/js/remediate-tag.js`)
-- **Inter** and **JetBrains Mono** (interface only) from Google Fonts
-
-The build scripts don't change these. To make an offline copy, download them and point the `<script>` and `<link>` tags in `src/index.html`, and `PDFLIB_URL`, at local copies, then compile, as described in the [README](../README.md#getting-started).
+- **Inter** and **JetBrains Mono** (interface only) from Google Fonts. Without them the interface uses system fonts.
+- The GoatCounter page-view counter, on the hosted copy only.

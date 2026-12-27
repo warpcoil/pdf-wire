@@ -20,8 +20,7 @@
 //   node remediate-test.mjs [file.pdf ...]
 //   python check-tagged.py .cache/remediated/*-tagged.pdf
 //
-// Set PDFJS_DIR to a folder containing pdf.min.js, pdf.worker.min.js
-// (PDF.js 3.11.174) and pdf-lib.min.js (pdf-lib 1.17.1) to run offline.
+// PDF.js and pdf-lib are built into index.html, so this runs offline.
 
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
@@ -41,10 +40,6 @@ const page = await browser.newPage();
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(e.message));
 await page.route(/counter\.warp\.co\.il|fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
-if (process.env.PDFJS_DIR) {
-  await page.route(/cdnjs\.cloudflare\.com\/.*\/(pdf(\.worker)?\.min\.js|pdf-lib\.min\.js)$/, (r) =>
-    r.fulfill({ path: join(process.env.PDFJS_DIR, r.request().url().split('/').pop()), contentType: 'application/javascript' }));
-}
 await page.goto(pathToFileURL(html).href);
 await page.waitForFunction(() => window.__app && window.pdfjsLib, null, { timeout: 30000 });
 
@@ -87,7 +82,7 @@ for (const f of files) {
       if (out.noText && e.length === 1 && e[0] === 'Document has no H1 heading') { e = []; out.tagExpected = 'blocked as expected: no text to tag as H1'; }
       out.tag = { tags: A.ordered.length, bytes: w.bytes.length, ua: w.conform.ua, errors: e, b64: btoa(s) };
     } catch (e) { out.tag = { errors: ['exception: ' + e.message] }; }
-    pdf.destroy();
+    pdf.loadingTask.destroy();
     return out;
   }, b64);
   if (r.tag.b64) writeFileSync(join(outDir, basename(f).replace(/\.pdf$/i, '') + '-tagged.pdf'), Buffer.from(r.tag.b64, 'base64'));

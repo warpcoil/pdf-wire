@@ -75,6 +75,6 @@ window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() =
   if (state.mode === 'retag' && rt.T) rtRenderPage();
 }, 150); });
 
-if (!pdfjsLib) showError('The PDF engine did not load. Check your connection and reload the page.');
+if (!pdfjsLib) showError('The PDF engine (PDF.js) did not start. Reload the page; if it happens again, try an up-to-date browser.');
 else setMode('home');
 window.__app = { state, author, openSample, buildPdf, auditBytes, remediate: REMEDIATE_API };

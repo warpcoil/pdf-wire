@@ -1,0 +1,40 @@
+{
+  "pdfjs": {
+    "package": "pdfjs-dist",
+    "version": "6.5.438",
+    "files": {
+      "legacy/build/pdf.min.mjs": "pdfjs/pdf.min.mjs",
+      "legacy/build/pdf.worker.min.mjs": "pdfjs/pdf.worker.min.mjs",
+      "wasm/openjpeg.wasm": "pdfjs/openjpeg.wasm",
+      "wasm/jbig2.wasm": "pdfjs/jbig2.wasm",
+      "LICENSE": "pdfjs/LICENSE",
+      "wasm/LICENSE_OPENJPEG": "pdfjs/LICENSE_OPENJPEG",
+      "wasm/LICENSE_PDFJS_OPENJPEG": "pdfjs/LICENSE_PDFJS_OPENJPEG",
+      "wasm/LICENSE_JBIG2": "pdfjs/LICENSE_JBIG2",
+      "wasm/LICENSE_PDFJS_JBIG2": "pdfjs/LICENSE_PDFJS_JBIG2"
+    },
+    "sha256": {
+      "pdfjs/pdf.min.mjs": "522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42",
+      "pdfjs/pdf.worker.min.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
+      "pdfjs/openjpeg.wasm": "7ea4b2b04613370ad4e9c1162da750cc88b4b176eac0d0c164b3caff23fc0a46",
+      "pdfjs/jbig2.wasm": "466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0",
+      "pdfjs/LICENSE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "pdfjs/LICENSE_OPENJPEG": "a6af136f3e15038a666b61f376612a07d9a4e48cb7c01adbf3e33b3f14ab49b6",
+      "pdfjs/LICENSE_PDFJS_OPENJPEG": "717fc62da03292dbb4dd0c8280bd4ce7bb8550dcf31d772bc93455fb50313425",
+      "pdfjs/LICENSE_JBIG2": "9e66b7f1b934a28b37f3bc4dac97915de1674271e79a0a88182a18ed9731b4d1",
+      "pdfjs/LICENSE_PDFJS_JBIG2": "aad3cce09842e00e9e11ad5e8fef8cc02fbc3a3768fe2f007443b9cee37aaee5"
+    }
+  },
+  "pdf-lib": {
+    "package": "pdf-lib",
+    "version": "1.17.1",
+    "files": {
+      "dist/pdf-lib.min.js": "pdf-lib/pdf-lib.min.js",
+      "LICENSE.md": "pdf-lib/LICENSE.md"
+    },
+    "sha256": {
+      "pdf-lib/pdf-lib.min.js": "0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f",
+      "pdf-lib/LICENSE.md": "f2c9fc00fdb66eb99ac156ba52d734af66d8d309f65753ae809ad34ee2883bcb"
+    }
+  }
+}

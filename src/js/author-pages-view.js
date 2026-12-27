@@ -24,7 +24,7 @@ async function renderPreview() {
     canvas.width = Math.floor(vp.width * dpr); canvas.height = Math.floor(vp.height * dpr);
     canvas.style.width = vp.width + 'px'; canvas.style.height = vp.height + 'px';
     await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
-    if (seq !== previewSeq) { pdf.destroy(); return; }
+    if (seq !== previewSeq) { pdf.loadingTask.destroy(); return; }
     const ov = el('div', { class: 'pv-ov' });
     const groups = new Map();
     for (const r of out.rects.filter((x) => x.page === i)) {
@@ -38,7 +38,7 @@ async function renderPreview() {
       el('h3', { class: 'pv-label' }, 'Page ' + (i + 1)),
       el('div', { class: 'pv-sheet', style: 'width:' + vp.width + 'px;height:' + vp.height + 'px' }, canvas, ov)));
   }
-  pdf.destroy();
+  pdf.loadingTask.destroy();
   if (seq !== previewSeq) return;
   const scroller = $('#main'), keep = scroller.scrollTop;
   host.replaceChildren(el('p', { class: 'small muted pv-help' }, 'This is the exported layout. Select any item to see its properties; switch to Write to edit the text.'), ...frag);

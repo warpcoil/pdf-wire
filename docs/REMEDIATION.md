@@ -111,7 +111,7 @@ The editing tools added for remediation work in any document:
 
 ## 6. Tag in place: how it works
 
-`remediate-tag.js` uses [pdf-lib](https://pdf-lib.js.org) 1.17.1 (MIT) to read and write the file. It is downloaded from cdnjs the first time you tag a file, so normal use of the editor doesn't load it.
+`remediate-tag.js` uses [pdf-lib](https://pdf-lib.js.org) 1.17.1 (MIT) to read and write the file. It is built into the page and started the first time you tag a file, so normal use of the editor doesn't load it.
 
 1. **Split the content.** Each page's content stream is decoded and split into operations by a small lexer. It understands strings with nested and escaped brackets, hex strings, dictionaries, arrays, comments and inline images. Old structure marking (`BDC`/`BMC`/`EMC`) is removed; optional content (`/OC`) is kept. The pieces that draw something are the units: each text-showing operator (`Tj`, `TJ`, `'`, `"`), each path with its painting operator, each image, form or shading.
 2. **Probe.** Every unit is wrapped in its own numbered marked-content sequence and the file is saved in memory. PDF.js reads the probe, so the analysis learns exactly which unit drew each run of text, image and shape. The probe looks identical to the original.
