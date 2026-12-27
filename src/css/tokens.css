@@ -1,0 +1,59 @@
+/* Design tokens: every colour, size and radius the interface uses.
+   The interface follows the computer's light or dark setting. The page being
+   written or checked is paper: it is always white, so its colours (--paper-*)
+   don't change with the theme. */
+:root{
+  /* surfaces, from the back */
+  --bg:#ECEEF1;            /* canvas behind pages, home */
+  --chrome:#FFFFFF;        /* header, toolbars, status bar */
+  --panel:#FFFFFF;         /* side panels, dialogs, cards */
+  --panel-2:#F5F6F8;       /* hover, subtle fills, notes */
+  --raised:#FFFFFF;        /* controls, active segment */
+  --line:#D5D9DE; --line-soft:#E6E8EC; --line-2:#C3C9D1;
+  --ink:#16181D; --muted:#4A5260;
+  --accent:#2148C0; --accent-hover:#1A3BA3; --accent-soft:#EEF2FD; --accent-ink:#FFFFFF;
+  --sel:#EEF2FD; --focus:#2148C0;
+  --err:#8F2A12; --err-icon:#B3361B; --err-bg:#FCEBE5; --err-line:#E7A994;
+  --warn:#6E4300; --warn-icon:#8A5300; --warn-bg:#FBF1DD; --warn-line:#E8CF9C;
+  --ok:#0A5560; --ok-bg:#E2F0F1; --ok-line:#B5D6DA;
+  --shadow:rgba(22,24,29,.16);
+  --shadow-control:0 1px 2px rgba(22,24,29,.12);
+  --shadow-dialog:0 24px 60px rgba(0,0,0,.35);
+  --backdrop:rgba(15,17,20,.55);
+
+  /* tag colours (chips, outlines); used on paper and in panels alike */
+  --t-h:#2148C0; --t-p:#5B6472; --t-fig:#6A3DB8; --t-table:#0B6B78; --t-link:#8A5300; --t-list:#9B3D12; --t-other:#3F4652;
+
+  /* paper: the page, always light */
+  --paper:#FFFFFF; --paper-ink:#1B1B1B; --paper-muted:#4A5260; --paper-hint:#636B78;
+  --paper-line:#C9CDD4; --paper-rule:#9AA1AC; --paper-fill:#DCE2E9; --paper-head:#F1F7F8;
+  --paper-accent:#2148C0; --paper-sel:#F5F7FE; --paper-drop:#EEF2FD; --paper-drop-ink:#16337F;
+  --paper-fixed:#6A3DB8; --paper-fixed-bg:#F1ECFA; --paper-fixed-ink:#4B2A8C;
+  --paper-err:#B3361B; --paper-err-ink:#8F2A12; --paper-err-bg:#FCEBE5; --paper-err-line:#E7A994;
+  --paper-warn:#8A5300; --paper-warn-ink:#6E4300; --paper-warn-bg:#FBF1DD; --paper-warn-line:#E8CF9C;
+  --paper-mark:#16181D; --paper-art:#6B7280;
+  --paper-shadow:0 1px 2px rgba(22,24,29,.14),0 10px 28px rgba(22,24,29,.10);
+
+  /* sizes: two control heights; toolbars use the compact one */
+  --h-sm:32px; --h:36px; --h-lg:40px;
+  --r-sm:6px; --r:8px; --r-lg:12px;
+  --fs-xs:11.5px; --fs-sm:12.5px; --fs:13.5px; --fs-md:15px;
+  --pane-left:280px; --pane-right:340px;
+
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0F1114; --chrome:#16181D; --panel:#181B20; --panel-2:#1F2228; --raised:#22262D;
+    --line:#2E333B; --line-soft:#262A31; --line-2:#3A3F49;
+    --ink:#E8EAED; --muted:#A9B0BB;
+    --accent:#8EA8F7; --accent-hover:#A6BAF9; --accent-soft:#1E2742; --accent-ink:#0F1114;
+    --sel:#1E2742; --focus:#8EA8F7;
+    --err:#F4AE99; --err-icon:#F08A6C; --err-bg:#3A1E16; --err-line:#6B3424;
+    --warn:#F1C978; --warn-icon:#E3B35A; --warn-bg:#33280F; --warn-line:#5C4818;
+    --ok:#8AD6DB; --ok-bg:#12312F; --ok-line:#22504D;
+    --shadow:rgba(0,0,0,.45);
+    --shadow-control:0 1px 2px rgba(0,0,0,.5);
+    color-scheme:dark;
+  }
+}

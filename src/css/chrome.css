@@ -1,0 +1,121 @@
+/* The frame around the work: header, toolbar, side panels, status bar, dialogs.
+   Every mode uses the same pieces: one primary action, in the header. */
+
+/* header */
+.appbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px;background:var(--chrome);color:var(--ink);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;min-height:var(--h-lg);padding:0 6px;margin-left:-6px;border:0;border-radius:var(--r);background:transparent;color:inherit;cursor:pointer}
+.brand:hover{background:var(--panel-2)}
+/* the PDF Wire logo, the same as pdfwire.com: a page with a dashed tag outline, and the wordmark */
+.logo{display:block;flex:none;height:28px;width:auto}
+.logo-ink{stroke:currentColor;stroke-width:2.4}
+.logo-ink:last-child{stroke-linecap:round}
+.logo-tag{stroke:var(--accent);stroke-width:2;stroke-dasharray:3 2.2}
+.logo-word{fill:currentColor}
+.phase{font-size:var(--fs-xs);padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.modes{display:flex;gap:2px;padding:3px;border-radius:var(--r);background:var(--bg)}
+.modetab{min-height:calc(var(--h-lg) - 6px);padding:0 14px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);font-weight:500;cursor:pointer}
+.modetab:hover{color:var(--ink)}
+.modetab[aria-pressed="true"]{background:var(--raised);color:var(--ink);font-weight:600;box-shadow:var(--shadow-control)}
+.modetab[disabled]{opacity:.45;cursor:not-allowed}
+.modetab[disabled]:hover{color:var(--muted)}
+.filename{flex:1 1 160px;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.appbar .btn{min-height:var(--h);padding:0 12px}
+
+/* toolbar: groups of tools, each with a label underneath */
+.toolbar{display:flex;flex-wrap:wrap;align-items:stretch;gap:4px;padding:6px 10px 4px;background:var(--chrome);border-bottom:1px solid var(--line)}
+.tbgroup{display:flex;flex-direction:column;justify-content:space-between;gap:2px;padding:0 10px;border-right:1px solid var(--line-soft)}
+.tbgroup:first-child{padding-left:0}
+.tbgroup.tbend{margin-left:auto;border-right:0;padding-right:0}
+.tbrow{display:flex;align-items:center;gap:4px;flex-wrap:wrap;flex:1;min-height:46px}
+.tblabel{font-size:11px;color:var(--muted);text-align:center;white-space:nowrap}
+/* a tool: icon over its name */
+.tb{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:56px;min-height:46px;padding:2px 8px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--ink);font-size:var(--fs-xs);white-space:nowrap;cursor:pointer}
+.tb:hover{background:var(--panel-2)}
+.tb[disabled]{opacity:.42;cursor:not-allowed}
+.tb[disabled]:hover{background:transparent}
+.tb svg.i{width:18px;height:18px}
+/* compact controls in a toolbar row */
+.toolbar .iconbtn{width:var(--h-sm);height:var(--h-sm)}
+.tbselect,.tbnum,.tagsel,.insw select{min-height:var(--h-sm);padding:0 6px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--raised);color:var(--ink);font-size:var(--fs-sm)}
+.tbselect{max-width:190px}
+.tbnum{width:58px;font-variant-numeric:tabular-nums}
+.tbtgl{width:var(--h-sm);height:var(--h-sm);font-size:15px}
+.tbselect[disabled],.tbnum[disabled],.tbtgl[disabled],.tagbtn[disabled],.tagsel[disabled]{opacity:.45;cursor:not-allowed}
+/* on/off view options */
+.tgchk{display:inline-flex;align-items:center;min-height:var(--h-sm);padding:0 10px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--raised);font-size:var(--fs-sm);cursor:pointer;position:relative}
+.tgchk:hover{background:var(--panel-2)}
+.tgchk input{position:absolute;opacity:0;width:1px;height:1px}
+.tgchk:has(input:checked){background:var(--sel);border-color:var(--accent)}
+.tgchk:has(input:checked) span::before{content:"✓ ";color:var(--accent)}
+.tgchk:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+/* tag buttons (tag in place) */
+.tagbtn,.tagsel{font:500 12px/1 'JetBrains Mono',ui-monospace,monospace}
+.tagbtn{min-width:38px;min-height:var(--h-sm);padding:0 7px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--raised);color:var(--ink);cursor:pointer}
+.tagbtn:hover{background:var(--panel-2)}
+.tagbtn[aria-pressed="true"]{border:1.5px solid var(--accent);background:var(--sel)}
+.tagbtn.art{border-style:dashed;color:var(--muted)}
+/* insert pieces (Write): drag one onto the page, or select it */
+.insw{display:inline-flex;align-items:center;min-height:var(--h-sm);border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--raised);overflow:hidden;cursor:grab}
+.insw:hover{border-color:var(--muted)}
+.insw:active{cursor:grabbing}
+.insw .grip{padding:0 1px 0 7px;color:var(--muted);font-size:13px;line-height:1}
+.insw .ins{min-height:calc(var(--h-sm) - 2px);padding:0 9px 0 4px;border:0;border-radius:0;background:transparent;color:var(--ink);font-size:var(--fs-sm);font-weight:500;cursor:pointer}
+.insw .ins:hover{background:var(--panel-2)}
+.insw select{min-height:calc(var(--h-sm) - 2px);border:0;border-left:1px solid var(--line-2);border-radius:0}
+
+/* view bar: page, zoom and what to show, above any page view; stays put while the pages scroll */
+.viewbar{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;min-height:44px;padding:5px 12px;background:var(--chrome);border-bottom:1px solid var(--line)}
+.vgroup{display:flex;align-items:center;gap:4px;padding:0 14px;border-left:1px solid var(--line-soft)}
+.vgroup:first-child{padding-left:0;border-left:0}
+.vgroup.push{border-left:0;padding-right:0}
+.viewbar .iconbtn{width:var(--h-sm);height:var(--h-sm)}
+.viewbar .btn.link{min-height:var(--h-sm);font-size:var(--fs-sm)}
+.viewbar .num{min-width:44px;text-align:center;font-size:var(--fs-sm)}
+.viewbar .seg2 button{min-height:calc(var(--h-sm) - 6px);font-size:var(--fs-sm)}
+
+/* workspace */
+.workspace{flex:1;min-height:0;display:flex}
+.pane{background:var(--panel);overflow:auto;min-height:0}
+.pane-left{width:var(--pane-left);flex:none;border-right:1px solid var(--line)}
+.pane-right{width:var(--pane-right);flex:none;border-left:1px solid var(--line)}
+.pane-main{flex:1;min-width:0;background:var(--bg);overflow:auto;position:relative}
+.dropping .pane-main{outline:3px dashed var(--accent);outline-offset:-10px}
+/* panel sections: an eyebrow heading, then content */
+.section{padding:14px 16px;border-bottom:1px solid var(--line-soft)}
+.section:last-child{border-bottom:0}
+.pane h2{margin:0;font-size:var(--fs-xs);font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.section>p.small.muted:first-of-type{margin-top:4px}
+/* a sub-section inside a panel */
+.propsec{margin-top:18px;padding-top:14px;border-top:1px solid var(--line-soft)}
+.propsec>h3,.docbox h3,.srprev h3{margin:0;font-size:var(--fs);font-weight:600}
+.props-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+
+/* status bar */
+.statusbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;min-height:34px;padding:4px 16px;background:var(--chrome);border-top:1px solid var(--line);font-size:var(--fs-sm);color:var(--muted)}
+#docFacts{display:contents}
+.statusbar .selinfo{margin-top:0;margin-bottom:0}
+.statusbar .selinfo:empty{display:none}
+
+/* dialogs */
+dialog{border:0;border-radius:var(--r-lg);padding:0;max-width:min(860px,calc(100% - 32px));width:100%;max-height:calc(100% - 48px);background:var(--panel);color:var(--ink);box-shadow:var(--shadow-dialog)}
+dialog.wide{max-width:min(980px,calc(100% - 32px))}
+dialog::backdrop{background:var(--backdrop)}
+.dlg-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 24px 14px;border-bottom:1px solid var(--line-soft);position:sticky;top:0;z-index:1;background:var(--panel)}
+.dlg-head h2{margin:0;font-size:20px;font-weight:600;color:var(--ink);letter-spacing:0;text-transform:none}
+.dlg-body{padding:18px 24px 8px}
+.dlg-body h3{font-size:var(--fs-md);margin:18px 0 4px}
+.dlg-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 24px;border-top:1px solid var(--line-soft);background:var(--panel-2);position:sticky;bottom:0}
+
+@media (max-width: 1060px){
+  body{height:auto;min-height:100%}
+  .workspace{flex-wrap:wrap}
+  .pane-main{order:-1;width:100%;flex:1 1 100%;min-height:60vh}
+  .pane-left,.pane-right{width:100%;flex:1 1 100%;border:0;border-top:1px solid var(--line)}
+  .tbgroup{border-right:0;padding:0 4px}
+  .tbgroup.tbend{margin-left:0}
+}
+@media (forced-colors: active){
+  .logo-tag{stroke:CanvasText}
+  .tgchk:has(input:checked),.tagbtn[aria-pressed="true"],.modetab[aria-pressed="true"]{outline:2px solid Highlight}
+}

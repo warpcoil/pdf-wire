@@ -7,13 +7,20 @@ A web application for creating PDFs that conform to **WCAG 2.2 AA** and **PDF/UA
 
 Most PDF tools treat accessibility as a clean-up step after the document is finished. This editor works the other way round: the document's structure (headings, lists, tables, images with alternative text) is built as you write. Every export is re-checked, and a PDF is only released when it passes.
 
-> **Status:** test build 7. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
+> **Status:** test build 8. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
 
 The project website, [pdfwire.com](https://pdfwire.com), is a WordPress site. Its theme and pages are in [`wordpress/`](wordpress/README.md).
 
 ## Features
 
-### New in test build 7
+### New in test build 8
+
+- **One consistent design.** Every mode now shares the same colours, button sizes, headings and toolbar, and each screen has one main action.
+- **View bar.** Page, zoom and what to show now sit in a bar above the pages, in Check and when tagging in place, so the toolbar is only for editing.
+- **Check actions in the header.** **Open sample PDF** and **Remediate this PDF** sit next to **Accessibility report**.
+- **Selection hints** moved to the status bar, so the Write toolbar no longer grows taller.
+
+### Test build 7
 
 - **Works offline.** PDF.js and pdf-lib are now built into the app rather than loaded from a CDN, so PDF Wire needs no connection once it's open, and works when `index.html` is opened straight from disk.
 - **Current PDF engine.** PDF.js is updated from 3.11 to 6.5, the maintained release, with its fixes for reading and rendering PDFs. JPEG 2000 and JBIG2 images are decoded with its WebAssembly decoders.

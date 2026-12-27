@@ -61,7 +61,7 @@ To change these settings later, select **Edit document settings** in the **Check
 
 ## 3. The editing screen
 
-The screen has five areas.
+The screen has six areas.
 
 - **Header:** the mode tabs, document title, draft status, and the **New**, **Open**, **Save draft** and **Check & export** buttons.
 - **Toolbar,** in labelled groups:
@@ -69,10 +69,10 @@ The screen has five areas.
   - **Insert:** **Heading** (with a level picker), **Paragraph**, **List**, **Image**, **Table** and **Page break**. Select a button to add the block after the current one, or drag it to where you want it on the page.
   - **Text:** font, size, **Bold** and **Italic** for the selected block
   - **Arrange:** **Combine**, **Move up**, **Move down** and **Delete**
-  - what's selected, at the right
 - **Outline (left):** your headings in order. Select one to jump to it. The outline also becomes the PDF's bookmarks.
 - **Document (centre):** your content as a list of blocks. A coloured tag to the left of each block shows what it will be in the PDF, for example H1, P, L, Figure or Table.
 - **Right panel:** properties of the selected block, then the **Checks before export** list and a summary of the document settings.
+- **Status bar (bottom):** what's selected, and how to select several blocks.
 
 The status bar has a **Font licences** link.
 
@@ -289,12 +289,13 @@ The file name is made from the document title.
 
 ## 10. Checking an existing PDF
 
-Select the **Check** tab, or **Open** a PDF. Select **Open sample PDF** to try a sample with known problems.
+Select the **Check** tab, or **Open** a PDF. Select **Open sample PDF** in the header to try a sample with known problems.
 
 ### Screen layout
 
 - **Tags (left):** the PDF's tag tree, page by page. A cross or warning icon marks tags with problems. Select a tag to inspect it.
-- **Page (centre):** the rendered page, with tag overlays drawn over it. The toolbar has:
+- **Header:** **Open sample PDF**, **Remediate this PDF** and **Accessibility report**, as well as **New** and **Open**.
+- **Page (centre):** the rendered page, with tag overlays drawn over it. The view bar above it has:
   - page navigation and zoom, including **Fit width**
   - **Show tags:** an outline and tag type for each block
   - **Show reading order:** numbered badges
@@ -384,8 +385,7 @@ The original pages are shown with every tag drawn over them, numbered in reading
   - **Tag as:** H1, H2, H3, P, L, Table, Figure and Artifact, and H4 to H6 from the list. They apply to every selected tag.
   - **Arrange:** **Combine**, **Split** (one tag per line), **Move up** and **Move down**
   - **Images:** **Describe** steps through every figure
-  - **View:** page, zoom, and whether to show tags, reading order numbers and artifacts
-  - **Layout:** **Original**, **Tagged** or **Side by side**. Side by side shows the untouched original next to the tagged page.
+- **View bar,** above the pages: page, zoom, whether to show tags, reading order numbers and artifacts, and the layout: **Original**, **Tagged** or **Side by side**. Side by side shows the untouched original next to the tagged page.
 - **Selecting several tags:** tick their checkboxes in the **Structure** list, or Ctrl-click or Shift-click them on the page. **Escape** clears the selection.
 - **Combining tags:** select two or more and choose **Combine**, or drag one tag in the list onto the middle of another. Tags on different pages can't be combined yet.
 - **Drag** a tag by its grip in the **Structure** list to change the reading order within its page.

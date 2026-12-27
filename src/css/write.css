@@ -1,0 +1,108 @@
+/* Write and Pages: the document being written. The sheet is paper. */
+
+/* write view */
+.ed-stage{padding:28px 24px 72px;display:flex;justify-content:center}
+.ed-sheet{position:relative;width:100%;max-width:720px;min-height:640px;background:var(--paper);color:var(--paper-ink);color-scheme:light;box-shadow:var(--paper-shadow);padding:56px 48px 64px 96px;display:flex;flex-direction:column;gap:4px}
+.ed-empty{color:var(--paper-muted);margin:0}
+.blk{position:relative;border-radius:var(--r-sm);padding:4px 8px;outline:1.5px solid transparent;outline-offset:2px}
+.blk:hover{outline-color:var(--paper-line)}
+.blk:focus-within{outline-color:var(--paper-accent)}
+.blk.sel,.blk.multi{outline:2.5px solid var(--paper-accent);background:var(--paper-sel)}
+.blk.dragging{opacity:.45}
+.blk.dropcombine{outline:2.5px dashed var(--paper-accent);background:var(--paper-drop)}
+.blk.fixed{border-left:3px solid var(--paper-fixed);border-radius:0 var(--r-sm) var(--r-sm) 0}
+.blk .gut{position:absolute;left:-82px;top:9px;width:72px;display:flex;justify-content:flex-end;align-items:center;gap:6px}
+.blk .grip{display:inline-flex;align-items:center;justify-content:center;width:18px;height:22px;border-radius:4px;color:var(--paper-rule);cursor:grab;user-select:none;font-size:14px;line-height:1}
+.blk .grip:hover{background:var(--paper-fill);color:var(--paper-ink)}
+.blk .selmark{display:none;width:18px;height:18px;border-radius:4px;background:var(--paper-accent);color:#FFFFFF;font-size:12px;line-height:18px;text-align:center}
+.blk.multi .selmark{display:inline-block}
+.tx{display:block;width:100%;border:0;background:transparent;resize:none;overflow:hidden;padding:2px 0;margin:0;color:var(--paper-ink);font-family:'Inter','Segoe UI',system-ui,sans-serif;line-height:1.5}
+.tx:focus{outline:none}
+.tx::placeholder{color:var(--paper-hint)}
+.tx.h1{font-size:30px;font-weight:600;line-height:1.25}
+.tx.h2{font-size:22px;font-weight:600;line-height:1.3}
+.tx.h3{font-size:19px;font-weight:600}
+.tx.h4{font-size:17px;font-weight:600}
+.tx.h5{font-size:15.5px;font-weight:600}
+.tx.h6{font-size:14.5px;font-weight:600}
+.tx.p{font-size:15px;line-height:1.6}
+.tx.cap{font-size:13px;color:var(--paper-muted);margin-top:6px}
+.ed-list{margin:0;padding-left:26px;color:var(--paper-ink)}
+.ed-list li{font-size:15px;line-height:1.6}
+.ed-table{border-collapse:collapse;width:100%;font-size:14px;border-top:2px solid var(--paper-ink);border-bottom:2px solid var(--paper-ink);color:var(--paper-ink)}
+.ed-table caption{text-align:left;font-weight:600;padding-bottom:6px;font-size:14px}
+.ed-table th,.ed-table td{border-bottom:1px solid var(--paper-line);padding:0;text-align:left;vertical-align:top}
+.ed-table th{background:var(--paper-head)}
+.ed-table tr:first-child th{border-bottom-color:var(--paper-ink)}
+.ed-table input{width:100%;border:0;background:transparent;padding:7px 6px;font:inherit;color:var(--paper-ink);min-height:36px}
+.ed-table th input{font-weight:600}
+.ed-table input:focus{outline:2px solid var(--paper-accent);outline-offset:-2px}
+.imgsel{display:block;width:100%;padding:0;border:0;background:var(--paper-fill);cursor:pointer;border-radius:2px;color:var(--paper-ink)}
+.imgsel img{display:block;max-width:100%;max-height:380px;margin:0 auto}
+.imgsel .ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:160px;font-size:14px}
+.pbbtn{display:block;width:100%;border:0;background:transparent;padding:8px 0;cursor:pointer}
+.pb{display:flex;align-items:center;gap:10px;color:var(--paper-muted);font-size:12.5px;font-weight:600}
+.pb::before,.pb::after{content:"";flex:1;border-top:1.5px dashed var(--paper-rule)}
+/* a problem flagged on a block */
+.bflag{margin-top:6px;display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:5px;background:var(--paper-err-bg);border:1px solid var(--paper-err-line);color:var(--paper-err-ink);font-size:12.5px;font-weight:600}
+.bflag.warn{background:var(--paper-warn-bg);border-color:var(--paper-warn-line);color:var(--paper-warn-ink)}
+.bflag svg{width:15px;height:15px}
+.bflag svg.sev-error{color:var(--paper-err)}
+.bflag svg.sev-warning{color:var(--paper-warn)}
+.posbadge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--paper-fixed-ink);background:var(--paper-fixed-bg);border-radius:4px;padding:2px 8px;margin-bottom:4px}
+/* where a dragged block or insert piece will land */
+.dropline{position:absolute;left:84px;right:40px;height:0;pointer-events:none;z-index:5}
+.dropline::before{content:"";position:absolute;left:0;right:0;top:-1.5px;height:3px;border-radius:2px;background:var(--paper-accent)}
+.dropline::after{content:"";position:absolute;left:-6px;top:-6px;width:8px;height:8px;border-radius:50%;border:2.5px solid var(--paper-accent);background:var(--paper)}
+.dropline span{position:absolute;right:0;top:-12px;font-size:12px;font-weight:600;color:var(--paper-drop-ink);background:var(--paper-drop);padding:3px 8px;border-radius:999px;white-space:nowrap}
+
+/* properties panel */
+.imgmeta{display:flex;align-items:center;gap:12px;margin-top:12px}
+.thumb{width:72px;height:48px;object-fit:cover;border-radius:4px;background:var(--paper-fill);flex:none;display:block}
+.blockacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line-soft)}
+.srprev{margin-top:16px;padding:12px 14px;border-radius:var(--r);background:var(--panel-2)}
+.srprev h3{margin-bottom:6px}
+.srprev p{margin:0 0 4px}
+.docbox{margin-top:16px;padding-top:12px;border-top:1px solid var(--line-soft)}
+#propColorRead{display:inline-flex;align-items:center;gap:4px}
+#propColorRead svg{width:16px;height:16px}
+.shapebtn{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;padding:6px 0;cursor:pointer;color:var(--muted);font-size:var(--fs);text-align:left}
+.swatch{width:64px;height:32px;border-radius:3px;flex:none}
+
+/* outline and layers (left panel) */
+.layer-page{margin:14px 8px 6px;font-size:var(--fs);font-weight:600}
+ol.layers{list-style:none;margin:0;padding:0 8px;display:flex;flex-direction:column;gap:2px}
+.layer{display:flex;align-items:center;gap:2px}
+.layer .row{flex:1;min-width:0}
+.layer.flow{min-height:var(--h-lg);padding:0 10px;gap:8px;border:1px dashed var(--line);border-radius:var(--r-sm);color:var(--muted)}
+.layer.flow .lbl{color:var(--muted)}
+
+/* combine dialog */
+.combine-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.combine-list li{display:flex;align-items:center;gap:10px;min-height:var(--h-lg);padding:4px 10px;border:1px solid var(--line-soft);border-radius:var(--r)}
+.combine-list li.skip{color:var(--muted);border-style:dashed}
+.combine-list input{width:18px;height:18px;accent-color:var(--accent)}
+.combine-prev{margin-top:12px;padding:12px 14px;border-radius:var(--r);background:var(--panel-2)}
+
+/* pages view: the exported layout */
+#pagesView{padding:20px 24px 64px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.pv-help{max-width:640px;text-align:center;margin:0;color:var(--muted)}
+.pv-page{display:flex;flex-direction:column;gap:6px}
+.pv-label{margin:0;font-size:var(--fs);font-weight:600;color:var(--muted)}
+.pv-sheet{position:relative;background:var(--paper);box-shadow:var(--paper-shadow)}
+.pv-sheet canvas{display:block}
+.pv-ov{position:absolute;inset:0}
+.pvbox{position:absolute;padding:0;margin:0;border:0;background:transparent;cursor:pointer;outline:1px dashed transparent;border-radius:2px}
+.pvbox:hover{outline-color:var(--paper-rule)}
+.pvbox.fixed{outline:1.5px dashed var(--paper-fixed);cursor:move;touch-action:none}
+.pvbox.error{outline:1.5px dashed var(--paper-err)}
+.pvbox.sel{outline:2.5px solid var(--paper-accent);background:rgba(33,72,192,.05)}
+.pvbox:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.pvtag{position:absolute;left:-2px;top:-19px;font:500 10.5px/1 'JetBrains Mono',ui-monospace,monospace;padding:3px 5px;border-radius:3px;background:var(--t-other);color:#FFFFFF;white-space:nowrap;opacity:0;pointer-events:none}
+.pvbox.fixed .pvtag{background:var(--paper-fixed)}
+.pvbox:hover .pvtag,.pvbox.sel .pvtag,.pvbox:focus-visible .pvtag,.pvbox.fixed .pvtag{opacity:1}
+
+@media (forced-colors: active){
+  .dropline::before{background:Highlight}
+  .blk.multi,.blk.dropcombine{outline-color:Highlight}
+}

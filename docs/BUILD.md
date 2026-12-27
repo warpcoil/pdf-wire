@@ -10,18 +10,16 @@ The compiler is a small Python script with no dependencies. It joins files toget
 src/
 ├── index.html              Page template: <head>, include directives, script wrapper
 ├── css/
-│   ├── base.css            Colour tokens (light and dark), reset, focus, utilities, icons
-│   ├── app-chrome.css      Top bar, toolbars, workspace grid
-│   ├── audit.css           Audit mode: tag tree, page view, inspector, checker,
-│   │                       status bar, report dialog
-│   ├── modes-home.css      Mode switching, insert toolbar, home screen
-│   ├── editor.css          Write view, panels and forms
-│   ├── editor-v3.css       Property controls, Pages view, layer list, forced-colours rules
-│   ├── remediate.css       Remediation review, image descriptions, tag in place
-│   └── workbench.css       Test build 6 design: header, labelled toolbars, selection,
-│                           drag and drop, combine dialog, side-by-side tagging
+│   ├── tokens.css          Design tokens: colours (light and dark), paper colours, sizes
+│   ├── base.css            Reset, focus, utilities, icons, which elements each mode shows
+│   ├── controls.css        Buttons, fields, segmented controls, chips, notes, findings, tables
+│   ├── chrome.css          Header, toolbar, view bar, panes, status bar, dialogs
+│   ├── home.css            Home screen and empty states
+│   ├── write.css           Write and Pages: the sheet, blocks, outline, combine dialog
+│   ├── check.css           Check: tag tree, page with tag overlays
+│   └── remediate.css       Remediation review, image descriptions, tag in place
 ├── html/
-│   ├── appbar.html         Header (mode tabs) and the audit, tag-in-place and editor toolbars
+│   ├── appbar.html         Header (mode tabs) and the tag-in-place and editor toolbars
 │   ├── workspace.html      Panes, status bar, live region, hidden file input
 │   └── dialogs.html        Document settings, font licences, export, report, combine
 ├── js/

@@ -38,6 +38,22 @@
     </div>
     <div class="only-author" id="editor"><div id="writeView"><div class="ed-stage"><div class="ed-sheet" id="edSheet" role="region" aria-label="Document content"></div></div></div><div id="pagesView" role="region" aria-label="Page preview" hidden></div></div>
     <div id="rtViewer" class="only-retag" data-layout="both">
+      <div class="viewbar" role="toolbar" aria-label="View">
+        <div class="vgroup" role="group" aria-label="Page"><button type="button" class="iconbtn" id="rtPrev" aria-label="Previous page" disabled><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 6l-4 4 4 4"/></svg></button>
+          <span class="num" id="rtPageLabel" aria-live="polite">Page – of –</span>
+          <button type="button" class="iconbtn" id="rtNext" aria-label="Next page" disabled><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 6l4 4-4 4"/></svg></button></div>
+        <div class="vgroup" role="group" aria-label="Zoom"><button type="button" class="iconbtn" id="rtZoomOut" aria-label="Zoom out"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button>
+          <span class="num" id="rtZoomLabel" style="min-width:44px;text-align:center">100%</span>
+          <button type="button" class="iconbtn" id="rtZoomIn" aria-label="Zoom in"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/><path d="M10 5v10"/></svg></button></div>
+        <div class="vgroup" role="group" aria-label="Show"><label class="tgchk"><input type="checkbox" id="rtShowTags" checked><span>Tags</span></label>
+          <label class="tgchk"><input type="checkbox" id="rtShowOrder" checked><span>Order</span></label>
+          <label class="tgchk"><input type="checkbox" id="rtShowArt" checked><span>Artifacts</span></label></div>
+        <div class="vgroup push" role="group" aria-label="Layout"><div class="seg2" id="rtLayout">
+          <button type="button" data-layout="original" aria-pressed="false">Original</button>
+          <button type="button" data-layout="tagged" aria-pressed="false">Tagged</button>
+          <button type="button" data-layout="both" aria-pressed="true">Side by side</button>
+        </div></div>
+      </div>
       <div class="rtstage">
         <section class="rtpane" id="rtOrigPane" aria-labelledby="rtOrigHead">
           <h2 class="rtpanehead" id="rtOrigHead">Original</h2>
@@ -50,6 +66,18 @@
       </div>
     </div>
     <div id="viewer" class="only-audit" hidden>
+      <div class="viewbar" role="toolbar" aria-label="View">
+        <div class="vgroup" role="group" aria-label="Page"><button type="button" class="iconbtn" id="prevPage" aria-label="Previous page" disabled><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 6l-4 4 4 4"/></svg></button>
+          <span class="num" id="pageLabel" aria-live="polite">Page – of –</span>
+          <button type="button" class="iconbtn" id="nextPage" aria-label="Next page" disabled><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 6l4 4-4 4"/></svg></button></div>
+        <div class="vgroup" role="group" aria-label="Zoom"><button type="button" class="iconbtn" id="zoomOut" aria-label="Zoom out" disabled><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button>
+          <span class="num" id="zoomLabel" style="min-width:48px;text-align:center">100%</span>
+          <button type="button" class="iconbtn" id="zoomIn" aria-label="Zoom in" disabled><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/><path d="M10 5v10"/></svg></button>
+          <button type="button" class="btn link" id="zoomFit" disabled>Fit width</button></div>
+        <div class="vgroup" role="group" aria-label="Show"><label class="tgchk"><input type="checkbox" id="showTags" checked><span>Tags</span></label>
+          <label class="tgchk"><input type="checkbox" id="showOrder" checked><span>Reading order</span></label>
+          <label class="tgchk"><input type="checkbox" id="showUntagged" checked><span>Untagged content</span></label></div>
+      </div>
       <div class="stage"><div class="sheet" id="sheet"><canvas id="canvas" aria-hidden="true"></canvas><div class="overlay" id="overlay"></div></div></div>
     </div>
     <div id="statusArea"></div>
@@ -82,7 +110,8 @@
   <span class="only-author">Fonts are embedded in every export</span>
   <button type="button" class="btn link small" id="fontLicBtn" style="min-height:32px;padding:0 4px">Font licences</button>
   <span class="push only-audit">Checking an existing PDF (read-only)</span>
-  <span class="push only-author">Reading order follows block order</span>
+  <span class="push only-author selinfo" id="selInfo" aria-live="polite"></span>
+  <span class="only-author">Reading order follows block order</span>
   <span class="push only-retag">The pages are kept exactly as they are</span>
 </footer>
 

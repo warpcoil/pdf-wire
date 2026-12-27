@@ -1,0 +1,14 @@
+/* home */
+.home{max-width:960px;margin:0 auto;padding:9vh 24px 32px}
+.home h2{font-size:28px;line-height:1.2;margin:0 0 10px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:28px 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font-size:17px;font-weight:600}
+.card p{margin:0;color:var(--muted)}
+.card .actions{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;gap:8px}
+/* an open PDF's empty state */
+.empty{max-width:520px;margin:12vh auto 0;padding:32px;text-align:left}
+.empty h2{font-size:24px;margin:0 0 10px;color:var(--ink);letter-spacing:0;font-weight:600;text-transform:none}
+.empty p{margin:0 0 20px;color:var(--muted);max-width:60ch}
+.empty .actions{display:flex;flex-wrap:wrap;gap:8px}
+body[data-mode="home"] .pane-left,body[data-mode="home"] .pane-right{display:none}
