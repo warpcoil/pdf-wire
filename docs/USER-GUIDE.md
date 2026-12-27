@@ -119,8 +119,11 @@ Link the words that say where the link goes, such as "access guide", not "click 
 Select **List** and type the first item.
 
 - **Enter** adds a new item.
-- **Enter** on an empty last item ends the list and starts a paragraph.
+- **Enter** on an empty last item ends the list and starts a paragraph. In a sub-list, it moves the empty item out a level first.
 - **Backspace** in an empty item removes it.
+- **Tab** at the start of an item moves it in a level, making a sub-list; **Shift+Tab** moves it out. Anywhere else in the item, Tab moves to the next control as usual. An item can be at most one level deeper than the one before it, and lists go four levels deep.
+
+Sub-lists number on as 1. › a. › i., or alternate • and –. In the PDF, each sub-list is tagged inside its item, so screen readers announce the nesting.
 
 Choose the bullet or numbering style in the properties panel.
 
@@ -217,7 +220,9 @@ Each link in the block, with its words, its address and **Remove link**. A link 
 ### Lists
 
 - **Bullet or numbering:** Bullet •, Dash –, Numbers 1. 2. 3., Letters a. b. c., Letters A. B. C., Roman i. ii. iii., or Roman I. II. III.
-- **Add item** adds an empty item at the end.
+- **Level 2 items**, **Level 3 items** and so on: the marker for each sub-list level in use.
+- **Move out a level** and **Move in a level** for the item the cursor is in (the same as Shift+Tab and Tab at its start).
+- **Add item** adds an empty item at the end, at the last item's level.
 - **Not a list: turn into paragraphs** makes each item a paragraph.
 
 ### Images
@@ -391,6 +396,7 @@ The content opens in the editor as ordinary blocks, and a **Remediation review**
 - **Check the links**: the original's links are kept, on the same words, including in tables and captions. Check each address in the properties panel. Any link whose words weren't found, for example one inside an image, is listed so you can add it again.
 
 Bold and italic words in the original's paragraphs, lists, tables and captions are kept too.
+- **Check the nested list on page N**: its levels were worked out from how far each item is indented. Fix any that are wrong with Tab and Shift+Tab at the start of the item.
 - layout warnings, such as more than one column
 
 Select an item to go to it, and **Mark as checked** when you're happy. Unchecked items appear as warnings in **Checks before export**. **Compare with original** shows the original page with the selected block outlined. It is only available while the original is open; the review list itself is saved with the draft.
@@ -437,6 +443,7 @@ The app works with a keyboard alone. Every control is reachable with **Tab**, an
 | Any text | Ctrl+Z / Ctrl+Shift+Z | Undo / redo, the same steps as the toolbar's |
 | List item | Enter | New item; on an empty last item, end the list |
 | List item | Backspace in an empty item | Remove the item |
+| List item | Tab / Shift+Tab at the start of the item | Move it in / out a level |
 | Table cell | Tab / Shift+Tab | Next / previous cell |
 | Table cell | Enter | Cell below |
 | Checking view | Tab through the page | Visit each tagged block in reading order |

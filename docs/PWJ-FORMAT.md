@@ -23,6 +23,7 @@ A `.pwj` file is a draft of a document made in the editor. It holds the content 
 8. [Example](#8-example)
 9. [Writing PWJ files with other tools](#9-writing-pwj-files-with-other-tools)
 10. [Remediation fields](#10-remediation-fields)
+11. [Tagging drafts](#11-tagging-drafts)
 
 ---
 
@@ -63,6 +64,8 @@ Every block is an object with these common fields:
 | `type` | string | Yes | One of `heading`, `paragraph`, `list`, `image`, `table`, `pagebreak`. |
 | `style` | object | No | Text style overrides (see [section 3](#3-text-style)). Used by `heading`, `paragraph` and `list`; ignored by the other types. |
 | `src` | object | No | Where a rebuilt block came from in the original PDF. See [section 10](#10-remediation-fields). |
+| `links` | array | No | Links on words: see [2.7](#27-links-and-bold-or-italic-words). `heading`, `paragraph`, `list`, `table` and `image` (caption). |
+| `fmt` | array | No | Bold and italic words: see [2.7](#27-links-and-bold-or-italic-words). The same block types. |
 
 **The order of `blocks` is the reading order of the exported PDF.**
 
@@ -97,6 +100,10 @@ Every block is an object with these common fields:
 | --- | --- | --- |
 | `marker` | string | Bullet or numbering style (see [4.2](#42-list-markers)). Defaults to `"disc"`. |
 | `items` | string[] | One string per item. Empty items are skipped on export. A list with no non-empty items blocks export. |
+| `levels` | integer[] | Optional. Each item's depth, 0 to 3, for nested lists. The first item is at 0, and no item is more than one deeper than the one before (the editor corrects files that break this). Left out when every item is at 0. |
+| `markers` | (string or null)[] | Optional. The marker for each sub-list level, by level (index 0 is unused: that is `marker`). A level without one follows on from `marker`: bullets alternate `disc` and `dash`; `decimal` goes on to `lower-alpha` then `lower-roman`. |
+
+Nested list, with the labels it gets: `{ "marker": "decimal", "items": ["Book a room", "Choose a date", "Choose a time", "Arrive early"], "levels": [0, 1, 2, 0] }` → 1. / a. / i. / 2.
 
 ### 2.4 `image`
 
@@ -159,6 +166,24 @@ Tables use the document's default font, with bold for header cells.
 ```
 
 The next block starts on a new page. Page breaks have no tag and are not announced.
+
+### 2.7 Links and bold or italic words
+
+Both are anchored to the words they cover, not to character offsets, so they stay right when other text changes:
+
+```json
+"links": [{ "text": "access guide", "url": "https://riverside.example/visit/access", "n": 0 }],
+"fmt": [{ "text": "Fáilte romhat", "n": 0, "t": "i" }, { "text": "step-free access", "n": 0, "t": "b" }]
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `text` | string | The words, exactly as in the block's text. |
+| `n` | integer | Which occurrence of those words: 0 is the first. Occurrences are counted across the block's texts in order: a heading's or paragraph's `text`; a list's `items`; a table's `caption`, then its cells row by row; an image's `caption`. |
+| `url` | string | Links only. `https://`, `http://` or `mailto:`. A missing or other address blocks export. |
+| `t` | `"b"` or `"i"` | Marks only. Bold or italic. A mark **switches** its words from the style around them: bold words in a regular paragraph, regular words in a bold heading or header cell. Bold and italic marks can cover the same words. |
+
+A link whose words aren't found blocks export until it is fixed or removed. A mark whose words aren't found is ignored. On export, links become `Link` elements with link annotations (see [section 5](#5-how-blocks-map-to-pdf-tags)); marked words are set in the font's bold, italic or bold italic.
 
 ## 3. Text style
 
@@ -225,10 +250,11 @@ On export, the blocks become children of a single `Document` structure element, 
 | --- | --- |
 | `heading` | `H1`–`H6` |
 | `paragraph` | `P` |
-| `list` | `L` (with `/ListNumbering`) › `LI` › `Lbl` + `LBody` |
+| `list` | `L` (with `/ListNumbering`) › `LI` › `Lbl` + `LBody`. A sub-list is an `L` inside its parent item's `LBody`, after the item's text. |
 | `image` (informative) | `Figure` with `/Alt` and a Layout `/BBox` |
 | `image` (decorative) | `/Artifact`, no structure element |
 | image caption | `P` after the figure |
+| linked words | `Link` inside the element that holds the text, with an `OBJR` to a URI link annotation (`/Contents`, `/QuadPoints`), one per page the link is on; the underline is an `/Artifact /Layout` |
 | `table` | `Table` › optional `Caption`, then `TR` › `TH` (with `/Scope`) or `TD` |
 | `pagebreak` | Nothing; layout only |
 
@@ -263,6 +289,7 @@ Unknown top-level and block fields are kept in memory and written back on the ne
 | --- | --- | --- |
 | 1 | Test build 2 | First version. No `style`; lists used `"ordered": true/false`; tables had no `size`, `headerFill`, `stripes` or `repeatHeader`; images had no `widthPct` or `align`. |
 | 2 | Test builds 3–6 | Added `font`, `style`, `marker`, table look options, and image width and alignment. |
+| 2 | Test builds 9–11 | Added, without a version change since older editors ignore them: `links` (build 9; tables and captions from build 10), `fmt` (build 10), list `levels` and `markers` (build 11). |
 
 Older files are upgraded automatically when opened:
 
@@ -370,3 +397,22 @@ While `finished` is not `true`, every item that isn't done, other than `alt`, ap
 `page` is 0-based. `rect` is `[x0, y0, x1, y1]` in PDF points from the bottom-left corner of that page's media box. **Compare with original** outlines it.
 
 `altSuggestion` on an image block holds the alternative text the original PDF had, if any. It is only offered as a suggestion; `alt` stays empty until you confirm a description.
+
+## 11. Tagging drafts
+
+**Save draft** in tag in place writes a different kind of `.pwj`: the tagging state of an existing PDF, with the PDF inside. **Open** recognises it by `format`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `format` | string | `"pwj-tag"` |
+| `version` | integer | `1` |
+| `name` | string | The PDF's file name. |
+| `title`, `lang` | string | The document title and language chosen while tagging. |
+| `page` | integer | The page that was showing. |
+| `saved` | string | When it was saved (ISO 8601). |
+| `size` | integer | The PDF's size in bytes, to check `pdf` arrived whole. |
+| `units` | integer[] | How many content units each page was split into. Tags refer to units by number, so the draft is only restored if the PDF splits the same way again. |
+| `snap` | object | The tags: `blocks` (each tag with its role, page, units and text), `arts` (artifact units per page) and `restored` (which of the artifacts found were read after all). |
+| `pdf` | string | The original PDF, base64. |
+
+The same state, without `pdf`, is what the editor keeps in the browser's IndexedDB as you work.

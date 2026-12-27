@@ -125,6 +125,32 @@ function resolveStyle(b, d) {
 }
 const roman = (n) => { const t = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; let s = ''; for (const [v, r] of t) while (n >= v) { s += r; n -= v; } return s; };
 const alpha = (k) => { let s = ''; k += 1; while (k > 0) { k--; s = String.fromCharCode(97 + (k % 26)) + s; k = Math.floor(k / 26); } return s; };
+/* Nested lists: b.levels gives each item's depth (0 to MAX_LEVEL; absent when the list is
+   flat), and each item is at most one level deeper than the one before it. Sub-lists number
+   on with the usual progression unless b.markers names one for their level. */
+const MAX_LEVEL = 3;
+const SUB_MARKERS = { disc: ['disc', 'dash', 'disc', 'dash'], dash: ['dash', 'disc', 'dash', 'disc'],
+  decimal: ['decimal', 'lower-alpha', 'lower-roman', 'decimal'], 'lower-alpha': ['lower-alpha', 'lower-roman', 'decimal', 'lower-alpha'],
+  'upper-alpha': ['upper-alpha', 'decimal', 'lower-alpha', 'lower-roman'], 'lower-roman': ['lower-roman', 'decimal', 'lower-alpha', 'lower-roman'],
+  'upper-roman': ['upper-roman', 'upper-alpha', 'decimal', 'lower-alpha'] };
+function markerAt(b, lv) {
+  const m0 = b.marker || 'disc';
+  if (!lv) return m0;
+  const m = b.markers && b.markers[lv];
+  return m && MARKERS.some((x) => x[0] === m) ? m : (SUB_MARKERS[m0] || SUB_MARKERS.disc)[lv] || m0;
+}
+/* each item's depth, made valid: the first item at 0, none more than one deeper than the last */
+function itemLevels(b, items) {
+  items = items || b.items;
+  const out = []; let prev = -1;
+  items.forEach((_, k) => { const v = Math.max(0, Math.min(MAX_LEVEL, prev + 1, (b.levels && +b.levels[k]) || 0)); out.push(v); prev = v; });
+  return out;
+}
+/* each item's label: numbering restarts in each sub-list */
+function itemLabels(b, levels) {
+  const count = [];
+  return levels.map((lv) => { count.length = lv + 1; count[lv] = (count[lv] || 0) + 1; return listLabel(markerAt(b, lv), count[lv] - 1); });
+}
 function listLabel(m, k) {
   switch (m) {
     case 'dash': return '\u2013';
@@ -269,19 +295,25 @@ async function buildPdf(d, opts) {
       flowText(b, e, tag, lns, st, ML, W, runs, fl);
       y -= b.type === 'heading' ? Math.max(4, st.size * 0.4) : Math.max(6, st.size * 0.9);
     } else if (b.type === 'list') {
-      const items = b.items.map(normText).filter(Boolean); if (!items.length) continue;
+      const all = itemLevels(b), keep = b.items.map((s, k) => [normText(s), all[k]]).filter((x) => x[0]);
+      if (!keep.length) continue;
+      const items = keep.map((x) => x[0]), levels = itemLevels({ levels: keep.map((x) => x[1]) }, items), labels = itemLabels(b, levels);
       const itemRuns = resolveLinks(items, b.links, true).runs, itemFl = resolveMarks(items, b.fmt, true).flags;
       const st = resolveStyle(b, d), fk = fontKey(st.font, st.bold, st.italic), f = FONTS[fk], lead = st.size * st.lh;
-      const marker = b.marker || 'disc', numbering = (MARKERS.find((m) => m[0] === marker) || MARKERS[0])[2];
-      const L = addEl('L', root, { attrs: '/A << /O /List /ListNumbering /' + numbering + ' >>' });
-      const IND = Math.max(st.size * 2, Math.max(...items.map((_, k) => measure(f, listLabel(marker, k), st.size))) + st.size);
+      const newList = (parent, lv) => addEl('L', parent, { attrs: '/A << /O /List /ListNumbering /' + (MARKERS.find((m) => m[0] === markerAt(b, lv)) || MARKERS[0])[2] + ' >>' });
+      const IND = Math.max(st.size * 2, Math.max(...labels.map((s) => measure(f, s, st.size))) + st.size);
+      const stack = [{ L: newList(root, 0), lv: 0, LB: null }];      // a sub-list goes in its parent item's LBody
       items.forEach((it, k) => {
+        const lv = levels[k];
+        while (stack[stack.length - 1].lv > lv) stack.pop();
+        if (lv > stack[stack.length - 1].lv) stack.push({ L: newList(stack[stack.length - 1].LB, lv), lv, LB: null });
+        const top = stack[stack.length - 1];
         if (y - lead < MB) newPage();
-        const LI = addEl('LI', L), Lbl = addEl('Lbl', LI), LB = addEl('LBody', LI);
-        const id = mark(Lbl);
-        emit('/Lbl <</MCID ' + id + '>> BDC\n' + show(fk, st.size, ML + 2, y - lead * 0.78, listLabel(marker, k), st.color) + 'EMC\n');
+        const LI = addEl('LI', top.L), Lbl = addEl('Lbl', LI), LB = addEl('LBody', LI); top.LB = LB;
+        const id = mark(Lbl), x = ML + lv * IND;
+        emit('/Lbl <</MCID ' + id + '>> BDC\n' + show(fk, st.size, x + 2, y - lead * 0.78, labels[k], st.color) + 'EMC\n');
         const ist = Object.assign({}, st, { align: 'left' });
-        flowText(b, LB, 'LBody', setLines(it, itemFl[k], ist, W - IND), ist, ML + IND, W - IND, itemRuns[k], itemFl[k]);
+        flowText(b, LB, 'LBody', setLines(it, itemFl[k], ist, W - IND - x + ML), ist, x + IND, W - IND - x + ML, itemRuns[k], itemFl[k]);
         y -= st.size * 0.25;
       });
       y -= st.size * 0.7;
@@ -455,7 +487,7 @@ async function buildPdf(d, opts) {
 
   const iso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   const pdfDate = 'D:' + iso.replace(/[-:T]/g, '').replace('Z', '') + 'Z';
-  const producer = 'PDF Wire (test build 10)';
+  const producer = 'PDF Wire (test build 11)';
   const xmp = '<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/">\n<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n' +
     '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:pdfuaid="http://www.aiim.org/pdfua/ns/id/">\n' +
     '<dc:format>application/pdf</dc:format>\n<dc:title><rdf:Alt><rdf:li xml:lang="x-default">' + xmlEsc(d.title) + '</rdf:li></rdf:Alt></dc:title>\n' +

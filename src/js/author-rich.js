@@ -255,8 +255,10 @@ function dropMarks(b, prop) {
 /* the last place text was selected in, for the toolbar and Ctrl+B, Ctrl+I, Ctrl+K */
 function rememberSel(f) {
   const w = f.closest('.blk'); if (!w) return;
-  const c = caretOf(f) || { s: f.textContent.length, e: f.textContent.length };
+  const c = caretOf(f) || { s: f.textContent.length, e: f.textContent.length }, was = author.lastText;
   author.lastText = { el: f, id: w.dataset.id, item: +f.dataset.k, s: c.s, e: c.e };
+  const b = findBlock(w.dataset.id);                 // a list's panel shows the item the cursor is in
+  if (b && b.type === 'list' && author.sel === b.id && was && was.id === b.id && was.item !== +f.dataset.k && document.getElementById('propIn')) renderProps();
   updateFormatButtons();
 }
 document.addEventListener('selectionchange', () => {
@@ -320,4 +322,47 @@ function formatCommand(key) {
   }
   updateFormatButtons();
   announce(name + (want ? ' on' : ' off') + ': “' + clip(txt.slice(keep.s, keep.e).trim(), 60) + '”.');
+}
+
+/* ---- tables: anchors follow their cells through row and column changes ----
+   The operation runs on the cells with an invisible marker in front of each one's text,
+   naming the text it was (\u0001k\u0002). Afterwards the markers show where each old
+   text went, and at which offset (a merge puts two texts in one cell), so links and
+   marks move with their words, and those in deleted cells go. */
+const MARK_RE = /\u0001(\d+)\u0002/g;
+function markedCells(b) {
+  const cols = b.rows[0].length;
+  return b.rows.map((row, r) => row.map((t, c) => (t.trim() ? '\u0001' + (1 + r * cols + c) + '\u0002' + t : t)));
+}
+/* where each old text went: k -> { text index in `marked`, offset } */
+function markerMap(marked) {
+  const at = new Map();
+  marked.forEach((s, i) => {
+    let removed = 0;
+    s.replace(MARK_RE, (m, k, p) => { at.set(+k, { i, off: p - removed }); removed += m.length; return ''; });
+  });
+  return at;
+}
+function moveAnchors(anchors, at, base) {
+  const out = [];
+  for (const a of anchors) {
+    if (a.k === 0 && base === 1) { out.push(a); continue; }       // the caption stays where it is
+    const to = at.get(a.k); if (!to) continue;
+    out.push(Object.assign({}, a, { k: to.i + base, s: a.s + to.off, e: a.e + to.off }));
+  }
+  return out;
+}
+function tableEdit(b, fn) {
+  const unplaced = unplacedOf(b), anchors = anchorsOf(b);
+  b.rows = markedCells(b);
+  fn();
+  const at = markerMap(b.rows.flat());
+  b.rows = b.rows.map((row) => row.map((t) => t.replace(MARK_RE, '')));
+  setAnchors(b, moveAnchors(anchors, at, 1), unplaced);
+}
+/* a table becomes paragraphs, one per row: each gets its words' links and marks */
+function tableToParagraphAnchors(b, joinRow) {
+  const anchors = anchorsOf(b), marked = markedCells(b).map(joinRow);
+  const at = markerMap(marked);
+  return (p, i) => setAnchors(p, moveAnchors(anchors, at, 0).filter((a) => a.k === i).map((a) => Object.assign({}, a, { k: 0, L: a.L && copyLink(a.L) })));
 }

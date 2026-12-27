@@ -85,8 +85,9 @@ function splitItem(b, k, a, z) {
     else if (x.L) cut.push(x.L);
     else { if (x.s < a) out.push({ t: x.t, k, s: x.s, e: a }); if (x.e > z) out.push({ t: x.t, k: k + 1, s: 0, e: x.e - z }); }
   }
-  const t = b.items[k];
+  const t = b.items[k], lv = levelsOf(b);
   b.items[k] = t.slice(0, a); b.items.splice(k + 1, 0, t.slice(z));
+  lv.splice(k + 1, 0, lv[k]); setLevels(b, lv);
   setAnchors(b, out, unplaced);
   return cut;
 }
@@ -94,7 +95,8 @@ function splitItem(b, k, a, z) {
 function removeItem(b, k) {
   const unplaced = unplacedOf(b);
   const out = anchorsOf(b).filter((x) => x.k !== k).map((x) => (x.k > k ? Object.assign({}, x, { k: x.k - 1 }) : x));
-  b.items.splice(k, 1);
+  const lv = levelsOf(b);
+  b.items.splice(k, 1); lv.splice(k, 1); setLevels(b, lv);
   setAnchors(b, out, unplaced);
 }
 /* text k of block b becomes paragraph p */

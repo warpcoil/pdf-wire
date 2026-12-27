@@ -105,10 +105,12 @@ function renderBlock(b) {
   } else if (b.type === 'list') {
     const L = el(['decimal', 'lower-alpha', 'upper-alpha', 'lower-roman', 'upper-roman'].includes(b.marker) ? 'ol' : 'ul', { class: 'ed-list', style: 'list-style-type:' + (b.marker === 'dash' ? '"– "' : b.marker) });
     const st = resolveStyle(b, author.doc); L.style.color = st.color;
+    const lv = levelsOf(b), labels = itemLabels(b, lv);
     b.items.forEach((it, k) => {
-      const f = richField(b, k, { 'aria-label': 'List item ' + (k + 1) + ' of ' + b.items.length, 'data-placeholder': 'List item' }, (e, g) => listKeys(e, b, k, g));
+      const f = richField(b, k, { 'aria-label': 'List item ' + (k + 1) + ' of ' + b.items.length + (lv.some(Boolean) ? ', level ' + (lv[k] + 1) : ''), 'data-placeholder': 'List item' }, (e, g) => listKeys(e, b, k, g));
       applyTextStyle(f, b);
-      const li = el('li', {}, f); li.style.fontSize = (st.size * PX) + 'px'; li.style.fontFamily = f.style.fontFamily;
+      const li = el('li', { 'data-level': String(lv[k]) }, f); li.style.fontSize = (st.size * PX) + 'px'; li.style.fontFamily = f.style.fontFamily;
+      li.style.listStyleType = JSON.stringify(labels[k] + ' '); li.style.marginLeft = (lv[k] * 2.2) + 'em';
       L.append(li);
     });
     w.append(L);
@@ -176,11 +178,29 @@ function textKeys(e, b, f) {
     changed('all', { focusId: nb.id, caret: 'start' });
   } else if (e.key === 'Backspace' && richValue(f) === '' && author.doc.blocks.length > 1) { e.preventDefault(); removeBlock(b.id); }
 }
+/* an item one level in (deeper) or out; returns false when it can't move */
+function shiftItem(b, k, by) {
+  const lv = levelsOf(b), v = lv[k] + by;
+  if (v < 0 || v > MAX_LEVEL || (by > 0 && (k === 0 || v > lv[k - 1] + 1))) return false;
+  lv[k] = v;
+  setLevels(b, lv);                                   // items after it that would now be too deep come up to fit
+  changed('sheet', { focusId: b.id, field: k, caret: 'start' });
+  if (author.sel === b.id) renderProps();
+  announce('Level ' + (v + 1) + '.');
+  return true;
+}
 function listKeys(e, b, k, f) {
+  // Tab and Shift+Tab move an item in and out when the cursor is at its start; anywhere else they move the focus as usual
+  if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const c = caretOf(f);
+    if (c && c.s === 0 && c.e === 0 && shiftItem(b, k, e.shiftKey ? -1 : 1)) e.preventDefault();
+    return;
+  }
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
+    if (richValue(f) === '' && levelsOf(b)[k] > 0) { shiftItem(b, k, -1); return; }      // Enter on an empty sub-item: back out one level
     if (richValue(f) === '' && k === b.items.length - 1 && b.items.length > 1) {
-      b.items.pop(); const nb = makeBlock('paragraph'); insertAfter(b.id, nb); changed('all', { focusId: nb.id }); return;
+      b.items.pop(); setLevels(b, levelsOf(b)); const nb = makeBlock('paragraph'); insertAfter(b.id, nb); changed('all', { focusId: nb.id }); return;
     }
     const c = caretOf(f) || { s: b.items[k].length, e: b.items[k].length };
     const cut = splitItem(b, k, c.s, c.e);

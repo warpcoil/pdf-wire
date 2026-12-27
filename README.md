@@ -7,13 +7,19 @@ A web application for creating PDFs that conform to **WCAG 2.2 AA** and **PDF/UA
 
 Most PDF tools treat accessibility as a clean-up step after the document is finished. This editor works the other way round: the document's structure (headings, lists, tables, images with alternative text) is built as you write. Every export is re-checked, and a PDF is only released when it passes.
 
-> **Status:** test build 10. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
+> **Status:** test build 11. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
 
 The project website, [pdfwire.com](https://pdfwire.com), is a WordPress site. Its theme and pages are in [`wordpress/`](wordpress/README.md).
 
 ## Features
 
-### New in test build 10
+### New in test build 11
+
+- **Nested lists.** Put the cursor at the start of a list item and press **Tab** to move it in a level, or **Shift+Tab** to move it out, up to four levels. Sub-lists number on as 1. › a. › i., or alternate bullets, and each level's marker can be changed. In the PDF, each sub-list is tagged inside its item, so screen readers announce the nesting.
+- **Rebuild keeps nested lists,** working out each item's level from its indent, instead of flattening them.
+- **Table edits keep links and bold or italic words** on their words when rows and columns are inserted, deleted, merged or shifted, or the table is turned into paragraphs.
+
+### Test build 10
 
 - **Bold and italic words.** Select words and press **Ctrl+B** or **Ctrl+I** (**⌘B**, **⌘I** on a Mac), or use **B** and **I** in the toolbar. With no words selected they apply to the whole block, as before. Each word is set in the font's real bold or italic in the PDF.
 - **Links everywhere text can go:** table cells, table captions and image captions as well as headings, paragraphs and lists.
@@ -173,7 +179,7 @@ Copyright notices and the full licence text are shown in the app under **Font li
 - **Existing PDFs** can be checked and remediated, but not edited directly. Remediation has its own limits: see [docs/REMEDIATION.md](docs/REMEDIATION.md#7-limitations).
 - **Fonts and sizes** apply to a whole block; bold, italic and links can be on single words.
 - **No underline** or colour on single words: a link is the only underlined text.
-- **No** footnotes, form fields or multi-level lists yet.
+- **No** footnotes or form fields yet. Lists nest up to four levels.
 - **Fonts** cover Latin scripts only. Characters a font can't display are flagged before export.
 - **Images** are converted to JPEG, so transparent areas become white.
 - **Password-protected PDFs** can't be opened.
