@@ -25,7 +25,7 @@ PDF Wire can take an inaccessible PDF and make it accessible in one of two ways.
 | What you get | A new PDF made by PDF Wire's writer | The original file, with tags and metadata added |
 | How the pages look | PDF Wire's layout and fonts. Text reflows; colours, positions and fonts aren't kept. | Exactly as before. Checked pixel by pixel in the tests. |
 | Editing | Everything the editor can do: change text, fix typos, add or remove content, restructure tables freely | Tags only: change what each item is, reading order, alternative text, merge rows and columns. The content itself can't change. |
-| Tables | Fully adjustable: insert, delete, merge and shift cells | Header row and column, merge rows or columns. Cells can't be split, because the page can't move. |
+| Tables | Fully adjustable: insert, delete, merge and shift cells | Header row and column, merge rows or columns. A row drawn as one piece of text is cut at the gaps between cells. Other cells can't be split, because the page can't move. |
 | Images | Copied as pictures, each with the alternative text you write | Kept in place, tagged as figures with your alternative text |
 | Charts drawn as shapes | Copied as a picture of that area | Tagged as one figure |
 | Links | Kept on the same words, including in tables and captions, unless they were in an image | Kept and tagged, with a description |
@@ -114,7 +114,7 @@ The editing tools added for remediation work in any document:
 
 `remediate-tag.js` uses [pdf-lib](https://pdf-lib.js.org) 1.17.1 (MIT) to read and write the file. It is built into the page and started the first time you tag a file, so normal use of the editor doesn't load it.
 
-1. **Split the content.** Each page's content stream is decoded and split into operations by a small lexer. It understands strings with nested and escaped brackets, hex strings, dictionaries, arrays, comments and inline images. Old structure marking (`BDC`/`BMC`/`EMC`) is removed; optional content (`/OC`) is kept. The pieces that draw something are the units: each text-showing operator (`Tj`, `TJ`, `'`, `"`), each path with its painting operator, each image, form or shading.
+1. **Split the content.** Each page's content stream is decoded and split into operations by a small lexer. It understands strings with nested and escaped brackets, hex strings, dictionaries, arrays, comments and inline images. Old structure marking (`BDC`/`BMC`/`EMC`) is removed; optional content (`/OC`) is kept. The pieces that draw something are the units: each text-showing operator (`Tj`, `TJ`, `'`, `"`), each path with its painting operator, each image, form or shading. A `TJ` array with a gap of an em or more is cut there into several `TJ` operators, one unit each: some generators draw a whole table row, or both columns of a line, as one `TJ`. Each `TJ` moves the text position on exactly as the long one did, so the page looks the same.
 2. **Probe.** Every unit is wrapped in its own numbered marked-content sequence and the file is saved in memory. PDF.js reads the probe, so the analysis learns exactly which unit drew each run of text, image and shape. The probe looks identical to the original.
 3. **Model.** The analysis runs on the probe and becomes the tag model you review. A unit that drew text for two blocks belongs to the one with more of its characters.
 4. **Write.** The content is rewritten from the original bytes. Each unit is wrapped as its element's tag (`/P <</MCID n>> BDC … EMC`) or as an artifact (`/Artifact BMC`, or `/Pagination` with `/Header` or `/Footer`). Neighbouring units of the same element share one sequence, but a sequence is never left open across `q`, `Q`, `BT` or `ET`. Then:
@@ -149,11 +149,11 @@ The page content is only ever wrapped, never changed. The tests confirm this by 
 
 **Tag in place**
 
-- Nested lists are tagged as one flat list.
+- Nested lists keep their levels, worked out from indentation as in Rebuild. Check them in the list's panel.
 
 - **Content problems can't be fixed:** contrast, small text, text that is really a picture, link text such as "click here", reflow.
 - **PDF/UA is only claimed** when every font is embedded and there are no form fields or scanned pages. Otherwise the file is still tagged, but says nothing about PDF/UA.
-- **Cells can't be split.** If one text operator drew two cells, both go into one cell. Merging is possible.
+- **Cells can only be split at gaps.** A `TJ` that drew several cells is cut at the gaps between them. A `Tj` string that holds two cells, separated only by spaces, still goes into one cell. Merging is possible.
 - **Encrypted files** can't be tagged. Remove the protection first, or rebuild.
 - **One tagging is kept in the browser.** Starting another replaces it; save a draft first to keep both.
 - **Structure across pages:** a paragraph or table that continues onto the next page is tagged as two.
@@ -184,6 +184,7 @@ Results for this build:
 | content-edge-cases.pdf | 0 errors | 0 errors, no PDF/UA claim (fonts not embedded) | yes |
 | riverside-sample-with-problems.pdf | 0 errors | 0 errors, 1 warning (link text), no PDF/UA claim | yes |
 | font-sampler.pdf | 0 errors | 0 errors, PDF/UA claimed | yes |
+| nested-lists-tj-table.pdf | 0 errors | 0 errors, no PDF/UA claim (fonts not embedded); 3 sub-lists tagged inside their items, every cell has only its own text | yes |
 
 veraPDF passes every rebuilt file, and every tagged file that claims PDF/UA. The three tagged files without the claim fail only on their unembedded fonts and the missing identifier, as expected.
 
@@ -197,5 +198,5 @@ Quality of the analysis is the part most worth testing with your own documents. 
 ## 9. Next steps
 
 - OCR for scanned pages
-- splitting a text operator between table cells in tag in place
+- splitting `Tj` strings that hold more than one cell, separated only by spaces
 - a footnote and sidebar detector, to move them after the text they belong to

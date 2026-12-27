@@ -411,7 +411,7 @@ The original pages are shown with every tag drawn over them, numbered in reading
 - **Tag (right):** what the selected item is: a heading level, Paragraph, List, Table, Figure or Artifact. Change it here.
   - **Figures** need alternative text, or change the tag to Artifact.
   - **Tables:** choose the header row or column, merge rows or columns that were split, or read the table as paragraphs. Tick **I've checked this table**.
-  - **Lists:** choose the numbering screen readers announce.
+  - **Lists:** choose the numbering screen readers announce. Nested lists show each item at its level, worked out from how far it is indented: use the **←** and **→** beside an item to move it out or in a level, and choose what each sub-level announces. A sub-list is tagged inside its item, so screen readers announce the nesting.
   - **Move up** and **Move down** change the reading order. **Join with next** joins two paragraphs. The page itself never changes.
 - **Toolbar:**
   - **History:** **Undo** and **Redo**, or Ctrl+Z and Ctrl+Shift+Z

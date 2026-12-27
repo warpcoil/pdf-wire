@@ -155,8 +155,32 @@ function renderRtProps() {
   if (b.role === 'L') {
     const m = el('select', { id: 'rtMarker', class: 'input' }, MARKERS.map(([k, n]) => el('option', { value: k, selected: b.marker === k ? true : null }, n)));
     m.addEventListener('change', () => { rtBefore(); b.marker = m.value; refocus('rtMarker'); });
-    host.append(field('Numbering announced', m, 'Only changes what screen readers announce; the page looks the same.'),
-      el('div', { class: 'srprev' }, el('h3', {}, plural(b.items.length, 'item')), el('ol', { class: 'small', style: 'margin:4px 0 0;padding-left:20px' }, b.items.map((it) => el('li', {}, clip(it.text, 90))))));
+    host.append(field('Numbering announced', m, 'Only changes what screen readers announce; the page looks the same.'));
+    const lv = rtItemLevels(b), labels = itemLabels(b, lv);
+    for (let L = 1; L <= Math.max(...lv); L++) {                 // sub-lists: what each level announces
+      const id = 'rtMarker' + L, s = el('select', { id, class: 'input' }, MARKERS.map(([k, n]) => el('option', { value: k, selected: markerAt(b, L) === k ? true : null }, n)));
+      s.addEventListener('change', () => { rtBefore(); b.markers = (b.markers || []).slice(); b.markers[L] = s.value; renderRetag(); refocus(id); });
+      host.append(field('Level ' + (L + 1) + ' items', s));
+    }
+    // each item at its level; nesting is worked out from indents, so it can be put right here
+    const move = (k, by) => {
+      const l = rtItemLevels(b), v = l[k] + by;
+      if (v < 0 || v > MAX_LEVEL || (by > 0 && (k === 0 || v > l[k - 1] + 1))) return;
+      rtBefore(); l[k] = v;
+      const ok = itemLevels({ levels: l }, b.items); b.items.forEach((it, j) => { it.level = ok[j]; });
+      renderRetag();
+      const same = document.getElementById('rtLv' + (by < 0 ? 'Out' : 'In') + k);    // the same button, or the other one if this can't go further
+      refocus(same && !same.disabled ? same.id : 'rtLv' + (by < 0 ? 'In' : 'Out') + k);
+      announce('Item ' + (k + 1) + ', level ' + (v + 1) + '.');
+    };
+    const small = (id, label, text, ok, fn) => el('button', { type: 'button', class: 'btn small', id, 'aria-label': label, title: label, disabled: ok ? null : true, onclick: fn }, text);
+    host.append(el('div', { class: 'srprev' }, el('h3', {}, plural(b.items.length, 'item')),
+      el('ul', { class: 'small rtlevels', style: 'list-style:none;margin:4px 0 0;padding:0' }, b.items.map((it, k) => el('li', { style: 'display:flex;align-items:center;gap:6px;margin:2px 0;padding-left:' + (lv[k] * 18) + 'px' },
+        small('rtLvOut' + k, 'Move item ' + (k + 1) + ' out a level', '←', lv[k] > 0, () => move(k, -1)),
+        small('rtLvIn' + k, 'Move item ' + (k + 1) + ' in a level', '→', k > 0 && lv[k] < MAX_LEVEL && lv[k] <= lv[k - 1], () => move(k, 1)),
+        el('span', { 'aria-hidden': 'true', style: 'min-width:2.2em;color:var(--muted)' }, labels[k]),
+        el('span', {}, clip(it.text, 80) + (lv.some(Boolean) ? ', level ' + (lv[k] + 1) : ''))))),
+      el('span', { class: 'help' }, 'Levels were worked out from how far each item is indented. A sub-list is tagged inside its item, so screen readers announce the nesting.')));
   }
   if (b.role === 'Table') host.append(rtTableTools(b));
   const next = T.blocks[i + 1];

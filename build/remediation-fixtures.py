@@ -177,6 +177,54 @@ def newsletter():
     return path
 
 
+def tj_rows():
+    """Nested lists, and a table where each row is one TJ operator with wide gaps between the cells."""
+    path = os.path.join(OUT, 'nested-lists-tj-table.pdf')
+    c = canvas.Canvas(path, pagesize=A4, pageCompression=0)
+    c.setTitle('Riverside Library: rooms and hours')
+    W, H = A4
+    L = 64
+    y = H - 90
+    c.setFont('Helvetica-Bold', 20); c.drawString(L, y, 'Rooms and opening hours'); y -= 34
+    c.setFont('Helvetica', 11); c.drawString(L, y, 'What each floor offers, how to book a room, and when we are open.'); y -= 30
+    c.setFont('Helvetica-Bold', 14); c.drawString(L, y, 'On each floor'); y -= 24
+
+    def item(x, y, label, text, size=11):
+        c.setFont('Helvetica', size); c.drawString(x, y, label); c.drawString(x + 18, y, text)
+    for lv, lab, txt in [(0, '\u2022', 'Ground floor: lending'), (1, '\u2013', 'Books and audiobooks'), (1, '\u2013', 'Magazines and newspapers'),
+                         (0, '\u2022', 'First floor: study spaces'), (1, '\u2013', 'Quiet room'), (0, '\u2022', 'Second floor: local history')]:
+        item(L + lv * 24, y, lab, txt); y -= 18
+    y -= 14
+    c.setFont('Helvetica-Bold', 14); c.drawString(L, y, 'Booking a room'); y -= 24
+    for lv, lab, txt in [(0, '1.', 'Book a room online'), (1, 'a.', 'Choose a date'), (1, 'b.', 'Choose a time'), (0, '2.', 'Bring your library card')]:
+        item(L + lv * 24, y, lab, txt); y -= 18
+    y -= 14
+    c.setFont('Helvetica-Bold', 14); c.drawString(L, y, 'Opening hours'); y -= 26
+    cols = [L, L + 170, L + 290]
+
+    def row(y, cells, font):
+        # one TJ per row: the gap to each next column is a negative adjustment in thousandths of an em
+        size, parts, x = 11, [], cols[0]
+        for k, s in enumerate(cells):
+            if k:
+                parts.append('%d' % round(-(cols[k] - x) * 1000 / size))
+                x = cols[k]
+            parts.append('(' + s + ')')
+            x += pdfmetrics.stringWidth(s, font, size)
+        c._code.append('BT /%s %d Tf 1 0 0 1 %.2f %.2f Tm [%s] TJ ET' % (c._doc.getInternalFontName(font).lstrip('/'), size, cols[0], y, ' '.join(parts)))
+    rows = [('Day', 'Opens', 'Closes'), ('Monday to Thursday', '9:30', '20:00'), ('Friday', '9:30', '17:00'), ('Saturday', '10:00', '16:00'), ('Sunday', 'Closed', '')]
+    c.setLineWidth(0.6)
+    for k, r in enumerate(rows):
+        font = 'Helvetica-Bold' if k == 0 else 'Helvetica'
+        c.setFont(font, 11)                      # makes sure the font is in the page resources
+        row(y, r, font)
+        c.line(L, y - 6, L + 400, y - 6); y -= 22
+    c.save()
+    return path
+
+
 if __name__ == '__main__':
-    for p in (report(), newsletter()):
+    # python remediation-fixtures.py [report newsletter tj_rows]: all of them by default
+    makers = {'report': report, 'newsletter': newsletter, 'tj_rows': tj_rows}
+    for p in (makers[n]() for n in (sys.argv[1:] or makers)):
         print('wrote', os.path.relpath(p))
