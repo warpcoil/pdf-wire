@@ -43,6 +43,11 @@ await page.route(/counter\.warp\.co\.il|fonts\.(googleapis|gstatic)\.com/, (r) =
 await page.goto(pathToFileURL(html).href);
 await page.waitForFunction(() => window.__app && window.pdfjsLib, null, { timeout: 30000 });
 
+// what tag in place must get right in particular files
+const EXPECT = {
+  // three sub-lists, each tagged inside its item; each table row was one TJ, and every cell must still get only its own text
+  'nested-lists-tj-table.pdf': { subLists: 3, sharedCells: 0, tableCells: 15 },
+};
 let failed = 0;
 for (const f of files) {
   const b64 = readFileSync(f).toString('base64');
@@ -76,7 +81,17 @@ for (const f of files) {
         const h = T.blocks.find((b) => /^H[1-6]$/.test(b.role)) || T.blocks.find((b) => b.role === 'P');
         if (h) h.role = 'H1'; else out.noText = true;
       }
+      const seen = new Map(); let sharedCells = 0, tableCells = 0;          // a unit in two cells of one table: drawn by one operator
+      for (const b of T.blocks) if (b.role === 'Table') b.rows.forEach((r) => r.forEach((c) => { tableCells++; for (const x of c.units) { const k = b.id + ':' + x; if (seen.has(k) && seen.get(k) !== c) sharedCells++; seen.set(k, c); } }));
       const w = await M.writeTagged(T);
+      await new Promise((ok) => setTimeout(ok, 30));
+      const tp = await pdfjsLib.getDocument({ data: w.bytes.slice(), isEvalSupported: false }).promise; let subLists = 0;
+      for (let i = 1; i <= tp.numPages; i++) {
+        const walk = (n, up) => { for (const k of n.children || []) if (k.role) { if (k.role === 'L' && up === 'LBody') subLists++; walk(k, k.role); } };
+        walk(await (await tp.getPage(i)).getStructTree(), '');
+      }
+      tp.loadingTask.destroy();
+      out.shape = { subLists, sharedCells, tableCells };
       const { A, C } = await auditBytes(w.bytes.slice());
       let s = ''; for (let i = 0; i < w.bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, w.bytes.subarray(i, i + 0x8000));
       let e = errs(C);
@@ -88,12 +103,16 @@ for (const f of files) {
   }, b64);
   if (r.rebuild.b64) writeFileSync(join(outDir, basename(f).replace(/\.pdf$/i, '') + '-rebuilt.pdf'), Buffer.from(r.rebuild.b64, 'base64'));
   if (r.tag.b64) writeFileSync(join(outDir, basename(f).replace(/\.pdf$/i, '') + '-tagged.pdf'), Buffer.from(r.tag.b64, 'base64'));
+  const want = EXPECT[basename(f)], got = r.shape || {};
+  const off = want ? Object.keys(want).filter((k) => got[k] !== want[k]).map((k) => `${k} ${got[k]}, expected ${want[k]}`) : [];
+  if (off.length) r.tag.errors.push(...off);
   const ok = !r.rebuild.errors.length && !r.tag.errors.length;
   if (!ok) failed++;
   const fd = r.found;
   console.log(`${ok ? 'pass' : 'FAIL'}  ${basename(f)}`);
   console.log(`      found    ${fd.pages} pages, ${fd.blocks} blocks (${fd.headings} headings, ${fd.tables} tables, ${fd.images} images)${fd.flags.length ? '; flags: ' + fd.flags.join(', ') : ''}`);
   console.log(`      rebuild  ${r.rebuild.errors.length ? r.rebuild.errors.join('; ') : r.rebuild.pages + ' pages, ' + r.rebuild.bytes + ' bytes, 0 audit errors'}`);
+  if (want && !off.length) console.log(`      shape    ${got.subLists} sub-lists inside list items; ${got.tableCells} table cells, none sharing text`);
   console.log(`      tag      ${r.tag.errors.length ? r.tag.errors.join('; ') : r.tagExpected ? r.tag.tags + ' tags, ' + r.tagExpected : r.tag.tags + ' tags, ' + r.tag.bytes + ' bytes, 0 audit errors' + (r.tag.ua ? ', claims PDF/UA' : ', no PDF/UA claim')}`);
 }
 await browser.close();

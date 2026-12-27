@@ -7,13 +7,20 @@ A web application for creating PDFs that conform to **WCAG 2.2 AA** and **PDF/UA
 
 Most PDF tools treat accessibility as a clean-up step after the document is finished. This editor works the other way round: the document's structure (headings, lists, tables, images with alternative text) is built as you write. Every export is re-checked, and a PDF is only released when it passes.
 
-> **Status:** test build 12. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
+**Try it at [app.pdfwire.com](https://app.pdfwire.com).** Everything runs in your browser: PDFs are never uploaded.
+
+> **Status:** test build 13. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
 
 The project website, [pdfwire.com](https://pdfwire.com), is a WordPress site. Its theme and pages are in [`wordpress/`](wordpress/README.md).
 
 ## Features
 
-### New in test build 12
+### New in test build 13
+
+- **Tag in place keeps nested lists.** Sub-lists are found from indentation, as in Rebuild, and tagged inside their items. The list's panel shows each item at its level, with buttons to move it in or out.
+- **Tag in place splits table rows drawn as one piece of text.** Some generators draw a whole row with one text operator; it is now cut at the gaps, so each cell gets only its own text. The page still looks exactly the same.
+
+### Test build 12
 
 - **Fix:** on the website, opening a PDF straight after another had been closed could fail with "the worker is being destroyed", for example when a check after export was followed at once by another document. All documents now share one PDF.js worker that is never shut down.
 
@@ -194,15 +201,17 @@ Copyright notices and the full licence text are shown in the app under **Font li
 | Phase | Scope |
 | --- | --- |
 | 1 | Audit existing PDFs (done) |
-| 2 | Create accessible PDFs (current); every build tested with veraPDF |
-| 3 | Remediation of existing PDFs: rebuild, and tagging in place by content-stream rewriting and layout detection (first version in this build) |
-| 4 | OCR for scanned pages, form fields, text edits and PDF/UA-2 output |
+| 2 | Create accessible PDFs (done, still improving): headings, paragraphs, nested lists, tables, images, links, bold and italic; every build tested with veraPDF |
+| 3 | Remediation of existing PDFs (current): Rebuild, and tag in place by content-stream rewriting and layout detection (experimental) |
+| 4 | OCR for scanned pages, footnotes, form fields and PDF/UA-2 output |
 
 PDF Wire reads PDFs with **PDF.js** and writes tagged files in place with **pdf-lib**, both built into the page. Everything stays in the browser.
 
 ## Contributing
 
-Issues and pull requests are welcome. When reporting a problem with an exported PDF:
+The GitHub repository is a mirror: it is updated automatically from the main repository, so changes made directly on GitHub are overwritten. Issues are welcome here, and pull requests are read, but their changes are made in the main repository and arrive here with the next update.
+
+When reporting a problem with an exported PDF:
 
 - attach the `.pwj` draft (remove anything confidential first)
 - include the veraPDF or PAC report if you have one

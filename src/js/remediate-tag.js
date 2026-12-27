@@ -82,6 +82,37 @@ function lexContent(u) {
 }
 
 const TEXT_SHOW = new Set(['Tj', 'TJ', "'", '"']);
+/* A TJ array can draw a whole table row, with a wide gap between cells. It is cut at
+   gaps of an em or more into several TJ operators, one unit each, so each part can be
+   tagged on its own. Each TJ moves the text position on exactly as one long TJ does,
+   so the page looks the same. Returns null when there is nothing to cut. */
+const TJ_CUT = 1000;                       // thousandths of an em
+function splitTJ(u, s, e) {
+  let i = s; while (i < e && u[i] !== 91) i++;               // '['
+  if (i >= e) return null;
+  const els = []; i++;
+  while (i < e) {
+    const c = u[i];
+    if (CS_WS[c]) { i++; continue; }
+    if (c === 93) break;                                      // ']'
+    const t0 = i;
+    if (c === 40) { let lvl = 1; i++; while (i < e && lvl) { const d = u[i]; if (d === 92) i += 2; else { if (d === 40) lvl++; else if (d === 41) lvl--; i++; } } els.push({ s: t0, e: i, str: true }); continue; }
+    if (c === 60) { while (i < e && u[i] !== 62) i++; i++; els.push({ s: t0, e: i, str: true }); continue; }
+    while (i < e && !CS_WS[u[i]] && !CS_DELIM[u[i]]) i++;
+    const w = latin1Of(u, t0, i);
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(w)) return null;      // not a plain TJ array: leave it alone
+    els.push({ s: t0, e: i, n: +w });
+  }
+  if (i >= e) return null;
+  const groups = [[]];
+  for (const x of els) {
+    if (x.n != null && x.n <= -TJ_CUT && groups[groups.length - 1].some((y) => y.str)) groups.push([]);
+    groups[groups.length - 1].push(x);
+  }
+  const parts = groups.filter((g) => g.length);
+  if (parts.length < 2 || !parts.every((g) => g.some((y) => y.str))) return null;
+  return parts.map((g) => joinBytes([latin1('['), ...g.flatMap((y) => [u.subarray(y.s, y.e), latin1(' ')]), latin1('] TJ')]));
+}
 const PATH_BUILD = new Set(['m', 'l', 'c', 'v', 'y', 'h', 're', 'W', 'W*']);
 const PATH_PAINT = new Set(['S', 's', 'f', 'F', 'f*', 'B', 'B*', 'b', 'b*', 'n']);
 const MC_BREAK = new Set(['q', 'Q', 'BT', 'ET', 'BX', 'EX']);
@@ -110,6 +141,7 @@ function contentUnits(u, ops, xobjKinds) {
     if (o.op === 'EMC') { const m = mc.pop(); if (m && m.keep) seq.push({ type: 'pass', s: o.s, e: o.e, op: 'EMC', mc: true }); continue; }
     if (PATH_BUILD.has(o.op)) { if (pathStart == null) pathStart = o.s; continue; }
     if (PATH_PAINT.has(o.op)) { const s = pathStart != null ? pathStart : o.s; pathStart = null; unit(o.op === 'n' ? 'clip' : 'path', s, o.e); continue; }
+    if (o.op === 'TJ') { const cut = splitTJ(u, o.s, o.e); if (cut) { cut.forEach((bytes) => unit('text', o.s, o.e, { bytes })); continue; } }
     if (TEXT_SHOW.has(o.op)) unit('text', o.s, o.e);
     else if (o.op === 'Do') { const nm = o.operands[0] && o.operands[0].v; unit(xobjKinds.get(nm) === 'Image' ? 'image' : 'form', o.s, o.e, { xobj: nm }); }
     else if (o.op === 'BI') unit('image', o.s, o.e, { inline: true });
@@ -120,6 +152,7 @@ function contentUnits(u, ops, xobjKinds) {
   for (const m of mc) if (m.keep) seq.push({ type: 'raw', text: 'EMC' });   // close optional content the original left open
   return { seq, units };
 }
+const unitBytes = (M, x) => x.bytes || M.u.subarray(x.s, x.e);
 function joinBytes(parts) {
   let n = 0; for (const p of parts) n += p.length;
   const out = new Uint8Array(n); let o = 0;
@@ -173,7 +206,7 @@ async function buildProbe(bytes) {
   pages.forEach((pg, i) => {
     const M = model[i];
     const parts = M.seq.map((x) => (x.type === 'raw' ? latin1(x.text + '\n') : x.type === 'pass' ? joinBytes([M.u.subarray(x.s, x.e), latin1('\n')])
-      : joinBytes([latin1('/P <</MCID ' + x.k + '>> BDC\n'), M.u.subarray(x.s, x.e), latin1('\nEMC\n')])));
+      : joinBytes([latin1('/P <</MCID ' + x.k + '>> BDC\n'), unitBytes(M, x), latin1('\nEMC\n')])));
     setPageContent(L, doc, pg, joinBytes(parts), false);
   });
   doc.catalog.delete(L.PDFName.of('StructTreeRoot'));
@@ -205,14 +238,15 @@ function buildTagModel(name, bytes, model, Xp, Rp, Xorig) {
       T.blocks.push(Object.assign(base, { role: b.kind === 'heading' ? 'H' + b.level : 'P', text: b.text, units: unitsOf(b.items), ids: b.items,
         lines: b.lines.map((l) => ({ text: l.text, units: unitsOf(l.items) })) }));
     } else if (b.kind === 'list') {
-      const items = b.items.map((it) => {
+      const items = b.items.map((it, k) => {
         const lblIds = new Set(it.lblItems);
         // a unit is a label only if everything it draws is the marker
         const lbl = unitsOf(it.lblItems).filter((u) => it.items.filter((id) => unitOfItem.get(id) === u).every((id) => lblIds.has(id)));
         for (const u of it.lblPaths || []) if (u != null && model[b.page].units[u] && !lbl.includes(u)) lbl.push(u);
-        return { text: it.text, lbl, body: unitsOf(it.items).filter((u) => !lbl.includes(u)) };
+        return { text: it.text, lbl, body: unitsOf(it.items).filter((u) => !lbl.includes(u)), level: (b.levels && b.levels[k]) || 0 };
       });
-      T.blocks.push(Object.assign(base, { role: 'L', marker: b.marker, text: b.items.map((i) => i.text).join('; '), items, ids: b.items.flatMap((i) => i.items),
+      const markers = b.levels && b.levels.some(Boolean) ? (b.markers || []).map((m, lv) => (lv && m ? m : null)) : null;
+      T.blocks.push(Object.assign(base, { role: 'L', marker: b.marker, markers, text: b.items.map((i) => i.text).join('; '), items, ids: b.items.flatMap((i) => i.items),
         lines: b.items.map((it, k) => ({ text: it.text, units: [...items[k].lbl, ...items[k].body] })) }));
     } else if (b.kind === 'table') {
       T.blocks.push(Object.assign(base, { role: 'Table', text: b.rows.map((r) => r.map((c) => c.text).join(' ')).join(' / '), source: b.source, ids: b.rows.flatMap((r) => r.flatMap((c) => c.items)),
@@ -256,6 +290,8 @@ function buildTagModel(name, bytes, model, Xp, Rp, Xorig) {
   T.lang = validLang(meta.lang) ? meta.lang : '';
   return T;
 }
+/* list item depths, made valid: the first at 0, none more than one deeper than the one before */
+const rtItemLevels = (b) => itemLevels({ levels: b.items.map((i) => i.level || 0) }, b.items);
 function blockHasUnit(b, u) {
   if (u == null) return false;
   if (b.role === 'L') return b.items.some((i) => i.lbl.includes(u) || i.body.includes(u));
@@ -323,12 +359,17 @@ async function writeTagged(T) {
       const f = E('Figure', root, { alt: b.alt.trim(), attrs: { O: 'Layout', Placement: 'Block', BBox: [r[0], r[1], r[2], r[3]].map((v) => Math.round(v * 100) / 100) } });
       claim(f, p, b.units);
     } else if (b.role === 'L') {
-      const Le = E('L', root, { attrs: { O: 'List', ListNumbering: (MARKERS.find((m) => m[0] === b.marker) || MARKERS[0])[2] } });
-      for (const it of b.items) {
-        const LI = E('LI', Le);
+      // a sub-list is an L inside its parent item's LBody, after the item's own text
+      const newList = (parent, lv) => E('L', parent, { attrs: { O: 'List', ListNumbering: (MARKERS.find((m) => m[0] === markerAt(b, lv)) || MARKERS[0])[2] } });
+      const levels = rtItemLevels(b), stack = [{ L: newList(root, 0), lv: 0, LB: null }];
+      b.items.forEach((it, k) => {
+        const lv = levels[k];
+        while (stack[stack.length - 1].lv > lv) stack.pop();
+        if (lv > stack[stack.length - 1].lv) stack.push({ L: newList(stack[stack.length - 1].LB, lv), lv, LB: null });
+        const top = stack[stack.length - 1], LI = E('LI', top.L);
         if (it.lbl.length) claim(E('Lbl', LI), p, it.lbl);
-        claim(E('LBody', LI), p, it.body);
-      }
+        top.LB = E('LBody', LI); claim(top.LB, p, it.body);
+      });
     } else if (b.role === 'Table') {
       const Te = E('Table', root);
       b.rows.forEach((row, r) => {
@@ -376,7 +417,7 @@ async function writeTagged(T) {
           parts.push(latin1(type ? '/Artifact <</Type /Pagination /Subtype /' + type + '>> BDC\n' : '/Artifact BMC\n'));
         }
       }
-      parts.push(M.u.subarray(x.s, x.e), latin1('\n'));
+      parts.push(unitBytes(M, x), latin1('\n'));
     }
     close();
     setPageContent(L, doc, pg, joinBytes(parts), true);

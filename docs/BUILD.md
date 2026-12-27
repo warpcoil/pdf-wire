@@ -277,7 +277,9 @@ python verapdf-check.py .cache/exports/*.pdf .cache/remediated/*.pdf
 
 It uses `verapdf` from the PATH, or else the `verapdf/cli` Docker image.
 
-To change the ReportLab test files, edit and run `python build/remediation-fixtures.py` (needs `reportlab` and `pillow`). How the other test files were made is described in `examples/remediation/README.md`. [REMEDIATION.md](REMEDIATION.md#8-testing) lists the current results.
+Some files must also come out a certain shape (`EXPECT` in the test): `nested-lists-tj-table.pdf` must have 3 sub-lists tagged inside their items, and no table cell may share a text operator with another.
+
+To change the ReportLab test files, edit and run `python build/remediation-fixtures.py` (needs `reportlab` and `pillow`), or `python build/remediation-fixtures.py tj_rows` for one of them. How the other test files were made is described in `examples/remediation/README.md`. [REMEDIATION.md](REMEDIATION.md#8-testing) lists the current results.
 
 ## Before a release
 
