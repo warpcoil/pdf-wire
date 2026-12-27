@@ -70,7 +70,8 @@ function showRemChoice(name, X, R) {
         hasDraft ? el('span', { class: 'small', style: 'display:block;margin-top:4px;color:var(--warn)' }, 'This replaces the draft kept in this browser. Save it first if you want to keep it.') : null),
       choice('tag', 'Tag the original in place', 'Experimental',
         'Every page stays exactly as it looks. Tags, reading order, alternative text, a title, a language and bookmark-friendly headings are added around the existing content. Problems inside the content itself, such as low contrast, text that is really a picture, or fonts that aren’t embedded, can’t be fixed this way.',
-        conform.ua ? null : el('span', { class: 'small', style: 'display:block;margin-top:4px;color:var(--warn)' }, 'The tagged file won’t be able to claim PDF/UA: ' + conform.why.join('; ') + '.'))),
+        conform.ua ? null : el('span', { class: 'small', style: 'display:block;margin-top:4px;color:var(--warn)' }, 'The tagged file won’t be able to claim PDF/UA: ' + conform.why.join('; ') + '.'),
+        tagDraftMeta ? el('span', { class: 'small', style: 'display:block;margin-top:4px;color:var(--warn)' }, 'This replaces the tagging of “' + clip(tagDraftMeta.name, 50) + '” kept in this browser. Save it as a draft first if you want to keep it.') : null)),
     el('p', { class: 'small muted' }, 'Not sure? Try both: they start from the same analysis, and the results can be checked here before you download anything.'));
   const go = el('button', { type: 'button', class: 'btn primary', onclick: () => {
     const m = (document.querySelector('input[name="remMethod"]:checked') || {}).value;

@@ -124,5 +124,6 @@ function renderHome() {
   if (d) host.append(el('div', { class: 'card' }, el('h3', {}, 'Continue your draft'),
     el('p', {}, '“' + clip(d.title || 'Untitled', 70) + '”, ' + plural(d.blocks.filter(hasContent).length, 'block') + ' with content. Kept in this browser.'),
     el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn primary', onclick: () => openDraft(d) }, 'Continue editing'))));
+  const t = typeof tagDraftCard === 'function' && tagDraftCard(); if (t) host.append(t);
 }
 

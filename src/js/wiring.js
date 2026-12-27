@@ -36,7 +36,7 @@ $('#backToEdit').addEventListener('click', () => enterAuthor({ focusId: author.s
 $('#saveDraftBtn').addEventListener('click', saveDraftFile);
 $('#exportBtn').addEventListener('click', openExport);
 document.querySelectorAll('[data-insert]').forEach((b) => b.addEventListener('click', () => doInsert(b.dataset.insert)));
-$('#homeBtn').addEventListener('click', () => setMode('home'));
+$('#homeBtn').addEventListener('click', async () => { if (rtSaveTimer) await rtSaveNow(); setMode('home'); });
 $('#modeWrite').addEventListener('click', () => { if (author.doc) { if (state.mode !== 'author') enterAuthor({ focusId: author.sel }); setView('write'); } else openDocDialog('new'); });
 $('#modePages').addEventListener('click', () => { if (!author.doc) return; if (state.mode !== 'author') enterAuthor({}); setView('pages'); });
 $('#modeCheck').addEventListener('click', checkMode);

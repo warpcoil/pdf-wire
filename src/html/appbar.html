@@ -11,7 +11,8 @@
   </nav>
   <span class="filename" id="fileName">No file open</span>
   <span class="chipnote only-author" id="saveChip"></span>
-  <span class="chipnote warnchip only-retag">Tag in place · experimental</span>
+  <span class="chipnote warnchip only-retag" title="Tag in place is experimental">Experimental</span>
+  <span class="chipnote only-retag" id="rtSaveChip"></span>
   <div class="bar-actions">
     <button type="button" class="btn" id="newBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h7l3 3v11H5z"/><path d="M10 9v5M7.5 11.5h5"/></svg>New</button>
     <span class="btn file-btn">
@@ -26,7 +27,7 @@
     <button type="button" class="btn primary only-audit" id="reportBtn" disabled>Accessibility report</button>
     <button type="button" class="btn only-author" id="saveDraftBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h9.5L16 6.5V16H4z"/><path d="M7 4v4h6V4"/><path d="M7 16v-5h6v5"/></svg>Save draft</button>
     <button type="button" class="btn primary only-author" id="exportBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10"/><path d="M6 7l4-4 4 4"/><path d="M4 13v3h12v-3"/></svg>Check &amp; export</button>
-    <button type="button" class="btn only-retag" id="rtCancel">Close</button>
+    <button type="button" class="btn only-retag" id="rtSaveBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h9.5L16 6.5V16H4z"/><path d="M7 4v4h6V4"/><path d="M7 16v-5h6v5"/></svg>Save draft</button>
     <button type="button" class="btn primary only-retag" id="rtWrite"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10"/><path d="M6 7l4-4 4 4"/><path d="M4 13v3h12v-3"/></svg>Write tagged PDF</button>
   </div>
   <input type="file" id="checkInput" accept="application/pdf,.pdf" hidden>

@@ -267,7 +267,7 @@ pre.ofl{white-space:pre-wrap;font-size:12px;line-height:1.5;background:var(--pan
 .modetab[aria-pressed="true"]{background:var(--raised);color:var(--ink);font-weight:600;box-shadow:var(--shadow-control)}
 .modetab[disabled]{opacity:.45;cursor:not-allowed}
 .modetab[disabled]:hover{color:var(--muted)}
-.filename{flex:1 1 160px;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filename{flex:1 1 90px;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .appbar .btn{min-height:var(--h);padding:0 12px}
 
@@ -624,7 +624,8 @@ table.rtgrid th{background:var(--accent-soft);font-weight:600}
   </nav>
   <span class="filename" id="fileName">No file open</span>
   <span class="chipnote only-author" id="saveChip"></span>
-  <span class="chipnote warnchip only-retag">Tag in place · experimental</span>
+  <span class="chipnote warnchip only-retag" title="Tag in place is experimental">Experimental</span>
+  <span class="chipnote only-retag" id="rtSaveChip"></span>
   <div class="bar-actions">
     <button type="button" class="btn" id="newBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h7l3 3v11H5z"/><path d="M10 9v5M7.5 11.5h5"/></svg>New</button>
     <span class="btn file-btn">
@@ -639,7 +640,7 @@ table.rtgrid th{background:var(--accent-soft);font-weight:600}
     <button type="button" class="btn primary only-audit" id="reportBtn" disabled>Accessibility report</button>
     <button type="button" class="btn only-author" id="saveDraftBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h9.5L16 6.5V16H4z"/><path d="M7 4v4h6V4"/><path d="M7 16v-5h6v5"/></svg>Save draft</button>
     <button type="button" class="btn primary only-author" id="exportBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10"/><path d="M6 7l4-4 4 4"/><path d="M4 13v3h12v-3"/></svg>Check &amp; export</button>
-    <button type="button" class="btn only-retag" id="rtCancel">Close</button>
+    <button type="button" class="btn only-retag" id="rtSaveBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h9.5L16 6.5V16H4z"/><path d="M7 4v4h6V4"/><path d="M7 16v-5h6v5"/></svg>Save draft</button>
     <button type="button" class="btn primary only-retag" id="rtWrite"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10"/><path d="M6 7l4-4 4 4"/><path d="M4 13v3h12v-3"/></svg>Write tagged PDF</button>
   </div>
   <input type="file" id="checkInput" accept="application/pdf,.pdf" hidden>
@@ -1161,6 +1162,7 @@ function renderHome() {
   if (d) host.append(el('div', { class: 'card' }, el('h3', {}, 'Continue your draft'),
     el('p', {}, '“' + clip(d.title || 'Untitled', 70) + '”, ' + plural(d.blocks.filter(hasContent).length, 'block') + ' with content. Kept in this browser.'),
     el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn primary', onclick: () => openDraft(d) }, 'Continue editing'))));
+  const t = typeof tagDraftCard === 'function' && tagDraftCard(); if (t) host.append(t);
 }
 
 /* ---------- loading ---------- */
@@ -3146,7 +3148,8 @@ async function saveDraftFile() {
     else if (e && e.code !== 'declined') alert('The draft could not be saved here (' + (e.code || 'unavailable') + '). It is still kept in this browser.');
   }
 }
-function draftExtensionBlocked(data) {
+function draftExtensionBlocked(data, base) {
+  base = base || slug(author.doc.title);
   const dlg = $('#exportDialog'), body = $('#exportBody'), foot = $('#exportFoot');
   $('#expTitle').textContent = 'Save draft';
   body.replaceChildren(el('div', { class: 'blocked', role: 'alert' }, icon('warning'), el('span', {},
@@ -3155,14 +3158,19 @@ function draftExtensionBlocked(data) {
     el('p', { class: 'small' }, 'If you need a file now, you can save the same draft with a .json extension and rename it to .pwj afterwards. The editor opens both.'));
   const note = el('span', { class: 'small muted', 'aria-live': 'polite' });
   const alt = el('button', { type: 'button', class: 'btn', onclick: async () => {
-    try { await saveFile(slug(author.doc.title) + '.pwj.json', data, 'application/json'); note.textContent = 'Saved.'; }
+    try { await saveFile(base + '.pwj.json', data, 'application/json'); note.textContent = 'Saved.'; }
     catch (err) { note.textContent = err && err.code === 'declined' ? 'Download cancelled.' : 'That didn’t work either (' + ((err && err.code) || 'unavailable') + ').'; }
   } }, 'Save as .json instead');
   foot.replaceChildren(alt, note, el('button', { type: 'button', class: 'btn push', onclick: () => dlg.close() }, 'Close'));
   dlg.showModal(); alt.focus();
 }
 async function openDraftFile(file) {
-  try { const d = JSON.parse(await file.text()); if (!validDraft(d)) throw new Error('not a draft'); openDraft(d); }
+  try {
+    const d = JSON.parse(await file.text());
+    if (d && d.format === 'pwj-tag') { openTagDraft(d); return; }
+    if (!validDraft(d)) throw new Error('not a draft');
+    openDraft(d);
+  }
   catch (e) { showError('“' + file.name + '” is not a .pwj draft saved by this editor.'); }
 }
 
@@ -5453,7 +5461,7 @@ const rtRoleName = (r) => (RT_ROLES.find((x) => x[0] === r) || [r, r])[1];
 const rtFind = (id) => rt.T && rt.T.blocks.find((b) => b.id === id);
 const rtLabel = (b) => (b.role === 'Figure' ? (b.alt ? b.alt : 'Image, not described yet') : b.role === 'Table' ? 'Table, ' + b.rows.length + ' × ' + b.rows[0].length : b.text) || rtRoleName(b.role);
 
-function enterRetag(T) {
+function enterRetag(T, opts = {}) {
   rt.T = T; rt.page = 0; rt.crops = new Map(); rt.multi = new Set(); rt.past = []; rt.future = []; rt.zoom = 1;
   rt.sel = T.blocks[0] ? T.blocks[0].id : null;
   $('#rtTitle').value = T.title;
@@ -5463,7 +5471,8 @@ function enterRetag(T) {
   ls.value = T.lang || '';
   setMode('retag');
   renderRetag();
-  announce('Tag in place: ' + plural(T.blocks.length, 'item') + ' found in reading order. Check each one, then write the tagged PDF.');
+  rtSaveNote(''); if (!opts.quiet) rtSaveSoon();
+  if (!opts.quiet) announce('Tag in place: ' + plural(T.blocks.length, 'item') + ' found in reading order. Check each one, then write the tagged PDF.');
 }
 function renderRetag() { renderRtList(); renderRtProps(); renderRtSummary(); rtRenderPage(); rtUpdateToolbar(); }
 
@@ -5820,15 +5829,9 @@ async function rtWrite() {
     fill(body, el('div', { class: 'blocked', role: 'alert' }, icon('error'), el('span', {}, el('strong', { style: 'display:block' }, 'The tagged PDF could not be written'), el('span', { class: 'small' }, String(err && err.message || err)))));
   }
 }
-function rtClose() {
-  if (!confirm('Close tagging? Changes you made here are not saved.')) return;
-  rt.T = null;
-  setMode('home');
-}
 
 $('#rtWrite').addEventListener('click', rtWrite);
 $('#rtDescribe').addEventListener('click', () => describeTagImages());
-$('#rtCancel').addEventListener('click', rtClose);
 $('#rtPrev').addEventListener('click', () => { rt.page--; rtRenderPage(); });
 $('#rtNext').addEventListener('click', () => { rt.page++; rtRenderPage(); });
 $('#rtShowOrder').addEventListener('change', (e) => $('#rtSheet').classList.toggle('hide-order', !e.target.checked));
@@ -5843,14 +5846,14 @@ function rtSnap() {
   const T = rt.T;
   return JSON.stringify({ blocks: T.blocks, arts: T.artifacts.map((m) => [...m]), restored: T.removed.map((a) => !!a.restored) });
 }
-function rtBefore() { if (!rt.T) return; rt.past.push(rtSnap()); if (rt.past.length > 100) rt.past.shift(); rt.future = []; rtUpdateHistory(); }
+function rtBefore() { if (!rt.T) return; rtSaveSoon(); rt.past.push(rtSnap()); if (rt.past.length > 100) rt.past.shift(); rt.future = []; rtUpdateHistory(); }
 function rtApply(s) {
   const T = rt.T, o = JSON.parse(s);
   T.blocks = o.blocks; T.artifacts = o.arts.map((a) => new Map(a)); T.removed.forEach((a, i) => { a.restored = o.restored[i]; });
   rt.multi = new Set([...rt.multi].filter((id) => rtFind(id)));
   if (!rtFind(rt.sel)) rt.sel = T.blocks[0] ? T.blocks[0].id : null;
   rt.crops = new Map();
-  renderRetag();
+  renderRetag(); rtSaveSoon();
 }
 function rtUndo() { if (!rt.past.length) { announce('Nothing to undo.'); return; } rt.future.push(rtSnap()); rtApply(rt.past.pop()); rtUpdateHistory(); announce('Undone.'); }
 function rtRedo() { if (!rt.future.length) { announce('Nothing to redo.'); return; } rt.past.push(rtSnap()); rtApply(rt.future.pop()); rtUpdateHistory(); announce('Redone.'); }
@@ -6113,7 +6116,8 @@ function showRemChoice(name, X, R) {
         hasDraft ? el('span', { class: 'small', style: 'display:block;margin-top:4px;color:var(--warn)' }, 'This replaces the draft kept in this browser. Save it first if you want to keep it.') : null),
       choice('tag', 'Tag the original in place', 'Experimental',
         'Every page stays exactly as it looks. Tags, reading order, alternative text, a title, a language and bookmark-friendly headings are added around the existing content. Problems inside the content itself, such as low contrast, text that is really a picture, or fonts that aren’t embedded, can’t be fixed this way.',
-        conform.ua ? null : el('span', { class: 'small', style: 'display:block;margin-top:4px;color:var(--warn)' }, 'The tagged file won’t be able to claim PDF/UA: ' + conform.why.join('; ') + '.'))),
+        conform.ua ? null : el('span', { class: 'small', style: 'display:block;margin-top:4px;color:var(--warn)' }, 'The tagged file won’t be able to claim PDF/UA: ' + conform.why.join('; ') + '.'),
+        tagDraftMeta ? el('span', { class: 'small', style: 'display:block;margin-top:4px;color:var(--warn)' }, 'This replaces the tagging of “' + clip(tagDraftMeta.name, 50) + '” kept in this browser. Save it as a draft first if you want to keep it.') : null)),
     el('p', { class: 'small muted' }, 'Not sure? Try both: they start from the same analysis, and the results can be checked here before you download anything.'));
   const go = el('button', { type: 'button', class: 'btn primary', onclick: () => {
     const m = (document.querySelector('input[name="remMethod"]:checked') || {}).value;
@@ -6179,6 +6183,151 @@ $('#origPrev').addEventListener('click', () => { origPage--; drawOriginal(); });
 $('#origNext').addEventListener('click', () => { origPage++; drawOriginal(); });
 
 const REMEDIATE_API = { extractPdf, analyseLayout, rebuildFromAnalysis, prepareTagging, writeTagged, remSource, startRemediation };
+/* ---------- remediation: keeping tag-in-place work ----------
+   The tagging state is plain JSON: the snapshot undo already uses, plus the title and language.
+   The original PDF is kept beside it, because the tags point into its content.
+   In this browser: IndexedDB, saved as you work (PDFs are too big for localStorage).
+   As a file: a .pwj draft with the PDF inside, opened like any other draft.
+   On opening, the PDF is analysed again and the saved tags are put back. Each tag names
+   content units by number, so the unit count of every page is saved too: if it differs
+   (a different PDF, or a PDF Wire that numbers units differently) nothing is restored. */
+
+const TAG_DB = 'pdfwire-tagging', TAG_STORE = 'draft';
+let tagDraftMeta = null;            // { name, title, tags, saved } of the draft kept in this browser
+let rtSaveTimer = null, rtStored = null;
+
+function tagDbRun(mode, fn) {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('no IndexedDB')); return; }
+    const open = indexedDB.open(TAG_DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore(TAG_STORE);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result, tx = db.transaction(TAG_STORE, mode), store = tx.objectStore(TAG_STORE);
+      const r = fn(store);                                   // a request, or a list of them
+      tx.oncomplete = () => { db.close(); resolve(Array.isArray(r) ? r.map((q) => q.result) : r && r.result); };
+      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  });
+}
+
+function tagDraftState() {
+  const T = rt.T;
+  return { format: 'pwj-tag', version: 1, name: T.name, title: T.title, lang: T.lang, page: rt.page, saved: new Date().toISOString(),
+    size: T.bytes.length, units: T.model.map((m) => m.units.length), snap: JSON.parse(rtSnap()) };
+}
+const tagCount = (st) => st.snap.blocks.filter((b) => b.role !== 'Artifact').length;
+function validTagDraft(d) {
+  return !!(d && d.format === 'pwj-tag' && d.version === 1 && typeof d.name === 'string' && Array.isArray(d.units) &&
+    d.snap && Array.isArray(d.snap.blocks) && Array.isArray(d.snap.arts) && Array.isArray(d.snap.restored));
+}
+
+function rtSaveNote(t) { const c = $('#rtSaveChip'); if (c) c.textContent = t; }
+function rtSaveSoon() { if (!rt.T) return; clearTimeout(rtSaveTimer); rtSaveTimer = setTimeout(rtSaveNow, 600); }
+async function rtSaveNow() {
+  clearTimeout(rtSaveTimer); rtSaveTimer = null;
+  const T = rt.T; if (!T) return;
+  const st = tagDraftState();
+  try {
+    await tagDbRun('readwrite', (s) => {
+      if (rtStored !== T) s.put(T.bytes, 'pdf');       // the PDF once per tagging session, the state every time
+      return s.put(st, 'state');
+    });
+    rtStored = T;
+    tagDraftMeta = { name: st.name, title: st.title, tags: tagCount(st), saved: st.saved };
+    rtSaveNote('Kept in this browser');
+  } catch (e) {
+    console.warn(e);
+    rtSaveNote('Not kept in this browser: use Save draft');
+  }
+}
+async function loadTagDraftMeta() {
+  try {
+    const st = await tagDbRun('readonly', (s) => s.get('state'));
+    tagDraftMeta = validTagDraft(st) ? { name: st.name, title: st.title, tags: tagCount(st), saved: st.saved } : null;
+  } catch (e) { tagDraftMeta = null; }
+  return tagDraftMeta;
+}
+async function discardTagDraft() {
+  try { await tagDbRun('readwrite', (s) => { s.delete('pdf'); return s.delete('state'); }); } catch (e) { /* nothing kept */ }
+  tagDraftMeta = null; rtStored = null;
+}
+
+/* the PDF and its tagging state -> the tagging screen, as it was */
+async function resumeTagging(st, bytes) {
+  const dlg = $('#remDialog'), body = $('#remBody'), foot = $('#remFoot');
+  const status = el('p', { role: 'status', class: 'small muted' }, 'Opening “' + st.name + '”…');
+  $('#remTitle').textContent = 'Continue tagging';
+  fill(body, status); foot.replaceChildren();
+  if (!dlg.open) dlg.showModal();
+  try {
+    if (!pdfjsLib) throw new Error('the PDF engine (PDF.js) did not start');
+    if (st.size && st.size !== bytes.length) throw new Error('the PDF kept with it is incomplete');
+    const pdf = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+    const X = await extractPdf(pdf, { progress: (i, n) => { if (n > 4) status.textContent = 'Reading page ' + i + ' of ' + n + '…'; } });
+    const R = analyseLayout(X);
+    if (remSource.pdf) { try { remSource.pdf.loadingTask.destroy(); } catch (e) { /* ignore */ } }
+    Object.assign(remSource, { name: st.name, pdf, X, R, bytes: bytes.slice(), renders: new Map() });
+    const T = await prepareTagging(st.name, bytes, X, (t) => { status.textContent = t; });
+    const same = T.model.length === st.units.length && T.model.every((m, i) => m.units.length === st.units[i]);
+    if (!same) throw new Error('its tags no longer line up with the PDF. It may have been saved by a different version of PDF Wire');
+    T.title = st.title || T.title; T.lang = st.lang || '';
+    dlg.close();
+    enterRetag(T, { quiet: true });
+    rt.page = Math.min(Math.max(0, st.page || 0), T.Xp.pages.length - 1);
+    rtApply(JSON.stringify(st.snap));
+    rtStored = null; rtSaveNow();
+    announce('Tagging of ' + st.name + ' restored: ' + plural(T.blocks.filter((b) => b.role !== 'Artifact').length, 'tag') + '.');
+  } catch (err) {
+    console.error(err);
+    fill(body, el('div', { class: 'alert', role: 'alert' }, 'This tagging draft can’t be opened: ' + (err && err.message || err) + '.'));
+    fill(foot, el('button', { type: 'button', class: 'btn push', onclick: () => dlg.close() }, 'Close'));
+  }
+}
+async function continueTagDraft() {
+  try {
+    const [st, bytes] = await tagDbRun('readonly', (s) => [s.get('state'), s.get('pdf')]);
+    if (!validTagDraft(st) || !bytes) throw new Error('nothing is kept');
+    await resumeTagging(st, new Uint8Array(bytes));
+  } catch (e) { showError('The tagging kept in this browser can’t be opened (' + (e && e.message || e) + ').'); }
+}
+
+/* as a file */
+function bytesToB64(u) { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+async function saveTagDraftFile() {
+  if (!rt.T) return;
+  const st = tagDraftState(); st.pdf = bytesToB64(rt.T.bytes);
+  const data = JSON.stringify(st), base = slug(rt.T.title || rt.T.name.replace(/\.pdf$/i, '')) + '-tagging';
+  try { await saveFile(base + '.pwj', data, 'application/json'); announce('Tagging draft saved.'); rtSaveNote('Draft saved to a file'); }
+  catch (e) {
+    if (e && e.code === 'rejected_extension') draftExtensionBlocked(data, base);
+    else if (e && e.code !== 'declined') alert('The draft could not be saved here (' + (e.code || 'unavailable') + '). It is still kept in this browser.');
+  }
+}
+function openTagDraft(d) {
+  if (!validTagDraft(d) || typeof d.pdf !== 'string') throw new Error('not a tagging draft');
+  let bytes; try { bytes = b64bytes(d.pdf); } catch (e) { throw new Error('the PDF inside is damaged'); }
+  resumeTagging(d, bytes);
+}
+
+function tagDraftCard() {
+  const m = tagDraftMeta; if (!m) return null;
+  const when = new Date(m.saved);
+  return el('div', { class: 'card' }, el('h3', {}, 'Continue tagging'),
+    el('p', {}, '“' + clip(m.name, 70) + '”, ' + plural(m.tags, 'tag') + ', last changed ' + when.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) + '. Kept in this browser.'),
+    el('div', { class: 'actions' },
+      el('button', { type: 'button', class: 'btn primary', onclick: continueTagDraft }, 'Continue tagging'),
+      el('button', { type: 'button', class: 'btn', onclick: async () => {
+        if (!confirm('Discard the tagging of “' + m.name + '”? This can’t be undone.')) return;
+        await discardTagDraft(); renderHome(); announce('Tagging discarded.');
+      } }, 'Discard')));
+}
+
+document.addEventListener('input', () => { if (state.mode === 'retag') rtSaveSoon(); }, true);
+document.addEventListener('change', () => { if (state.mode === 'retag') rtSaveSoon(); }, true);
+window.addEventListener('pagehide', () => { if (rtSaveTimer) rtSaveNow(); });
+$('#rtSaveBtn').addEventListener('click', saveTagDraftFile);
+loadTagDraftMeta().then(() => { if (state.mode === 'home') renderHome(); });
 /* ---------- wiring ---------- */
 /* Check: the current draft as it would be exported, else the open PDF, else choose one */
 async function checkMode() {
@@ -6217,7 +6366,7 @@ $('#backToEdit').addEventListener('click', () => enterAuthor({ focusId: author.s
 $('#saveDraftBtn').addEventListener('click', saveDraftFile);
 $('#exportBtn').addEventListener('click', openExport);
 document.querySelectorAll('[data-insert]').forEach((b) => b.addEventListener('click', () => doInsert(b.dataset.insert)));
-$('#homeBtn').addEventListener('click', () => setMode('home'));
+$('#homeBtn').addEventListener('click', async () => { if (rtSaveTimer) await rtSaveNow(); setMode('home'); });
 $('#modeWrite').addEventListener('click', () => { if (author.doc) { if (state.mode !== 'author') enterAuthor({ focusId: author.sel }); setView('write'); } else openDocDialog('new'); });
 $('#modePages').addEventListener('click', () => { if (!author.doc) return; if (state.mode !== 'author') enterAuthor({}); setView('pages'); });
 $('#modeCheck').addEventListener('click', checkMode);
