@@ -7,13 +7,19 @@ A web application for creating PDFs that conform to **WCAG 2.2 AA** and **PDF/UA
 
 Most PDF tools treat accessibility as a clean-up step after the document is finished. This editor works the other way round: the document's structure (headings, lists, tables, images with alternative text) is built as you write. Every export is re-checked, and a PDF is only released when it passes.
 
-> **Status:** test build 6. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
+> **Status:** test build 7. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
 
 The project website, [pdfwire.com](https://pdfwire.com), is a WordPress site. Its theme and pages are in [`wordpress/`](wordpress/README.md).
 
 ## Features
 
-### New in test build 6
+### New in test build 7
+
+- **Works offline.** PDF.js and pdf-lib are now built into the app rather than loaded from a CDN, so PDF Wire needs no connection once it's open, and works when `index.html` is opened straight from disk.
+- **Current PDF engine.** PDF.js is updated from 3.11 to 6.5, the maintained release, with its fixes for reading and rendering PDFs. JPEG 2000 and JBIG2 images are decoded with its WebAssembly decoders.
+
+### Test build 6
+
 
 - **New design, with a toolbar along the top.** The header has tabs for the four modes (Write, Pages, Check, Remediate) and a labelled toolbar for each: History, Insert, Text and Arrange in the editor; History, Tag as, Arrange, Images, View and Layout when tagging in place.
 - **Light and dark** follow your computer's setting. Pages are always drawn as white paper.
@@ -86,13 +92,7 @@ See [docs/REMEDIATION.md](docs/REMEDIATION.md) for how the two methods compare.
 
 The app is a single self-contained file, `index.html`. Open it in a current version of Chrome, Edge, Firefox or Safari. Nothing is uploaded: PDFs are read and written entirely in the browser.
 
-Three resources load from public CDNs at runtime:
-
-- **PDF.js 3.11.174** from `cdnjs.cloudflare.com`, which renders and parses PDFs.
-- **pdf-lib 1.17.1** from `cdnjs.cloudflare.com`, which reads and writes files tagged in place. It loads only the first time you tag a PDF in place.
-- **Inter** and **JetBrains Mono** from Google Fonts, used only for the app's own interface. They are never embedded in exported PDFs.
-
-To work offline, download them and change the `<script>` and `<link>` URLs and `PDFLIB_URL` in `index.html` to point at local copies.
+**PDF.js 6.5.438**, which renders and parses PDFs, and **pdf-lib 1.17.1**, which reads and writes files tagged in place, are built into `index.html`, so the app works offline, including opened straight from disk. The only thing it loads from elsewhere is **Inter** and **JetBrains Mono** from Google Fonts, used for the app's own interface and never embedded in exported PDFs; without them it uses system fonts.
 
 The hosted copy also counts page views with [GoatCounter](https://www.goatcounter.com/), which sets no cookies and never sees your documents. Remove its `<script>` tag from `src/index.html` if you host the app yourself.
 

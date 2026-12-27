@@ -32,7 +32,7 @@ async function openDraftFile(file) {
 async function auditBytes(bytes) {
   const pdf = await pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise;
   try { const A = await auditPdf(pdf, null, null); return { A, C: checkAudit(A) }; }
-  finally { try { pdf.destroy(); } catch (e) { /* ignore */ } }
+  finally { try { pdf.loadingTask.destroy(); } catch (e) { /* ignore */ } }
 }
 async function openExport() {
   if (!author.doc) return;

@@ -8,9 +8,7 @@
 //   cd build && npm install && npx playwright install chromium
 //   npm test                         (or: node smoke-test.mjs [index.html] [draft.pwj])
 //
-// PDF.js loads from cdnjs as in normal use, so this needs a network connection.
-// Set PDFJS_DIR to a folder containing pdf.min.js and pdf.worker.min.js
-// (version 3.11.174) to run offline.
+// PDF.js is built into index.html, so this runs offline.
 
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
@@ -34,10 +32,6 @@ page.on('pageerror', (e) => pageErrors.push(e.message));
 
 // Don't count test runs in site analytics, and don't wait on UI web fonts.
 await page.route(/counter\.warp\.co\.il|fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
-if (process.env.PDFJS_DIR) {
-  await page.route(/cdnjs\.cloudflare\.com\/.*\/(pdf(\.worker)?\.min\.js)$/, (r) =>
-    r.fulfill({ path: join(process.env.PDFJS_DIR, r.request().url().split('/').pop()), contentType: 'application/javascript' }));
-}
 
 await page.goto(pathToFileURL(html).href);
 await page.waitForFunction(() => window.__app && window.pdfjsLib, null, { timeout: 30000 });

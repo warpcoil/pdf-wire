@@ -10,7 +10,7 @@ async function auditPdf(pdf, cancelled, progress) {
   if (typeof pdf.getViewerPreferences === 'function') viewerPrefs = await pdf.getViewerPreferences().catch(() => null);
   A.doc = {
     infoTitle: (info.Title || '').trim(), xmpTitle: xget('dc:title'), hasXmp: !!xmp,
-    lang: (info.Language || '').trim(), marked: !!(markInfo && markInfo.Marked), viewerPrefs,
+    lang: (info.Language || '').trim(), marked: !!(markInfo && markInfo.get('Marked')), viewerPrefs,
     uaPart: xget('pdfuaid:part'), version: info.PDFFormatVersion || '', pages: pdf.numPages
   };
   for (let i = 0; i < pdf.numPages; i++) {
@@ -74,7 +74,7 @@ async function analysePage(pdf, i, A) {
     else if (fn === OPS.endMarkedContent) ms.pop();
     else if (IMAGE_OPS.has(fn)) {
       if (ms.some((s) => s.tag === 'Artifact')) continue;
-      const pts = [[0, 0], [1, 0], [0, 1], [1, 1]].map((p) => Util.applyTransform(p, ctm));
+      const pts = [[0, 0], [1, 0], [0, 1], [1, 1]].map((p) => applyTransform(p, ctm));
       const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
       const r = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
       let cur = null;
@@ -97,7 +97,8 @@ async function analysePage(pdf, i, A) {
       page: i, parent, kids: [], seq: [], mcids: [], objs: [], order: null };
     for (const ch of raw.children || []) {
       if (ch.type === 'content') { const m = mcidOf(ch.id); if (m != null) { node.mcids.push(m); page.refMcids.add(m); node.seq.push({ m }); } }
-      else if (ch.type === 'object') { node.objs.push(ch.id); page.refObjs.add(ch.id); }
+      // A tagged annotation (OBJR): PDF.js gives its id as 'pdfjs_internal_id_' + the annotation's id.
+      else if (ch.type === 'object' || ch.type === 'annotation') { const id = String(ch.id).replace(/^pdfjs_internal_id_/, ''); node.objs.push(id); page.refObjs.add(id); }
       else if (ch.role) { const c = walk(ch, node); node.kids.push(c); node.seq.push({ n: c }); }
     }
     A.nodes.set(node.uid, node);

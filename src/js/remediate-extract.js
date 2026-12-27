@@ -20,7 +20,7 @@ async function extractPdf(pdf, opts) {
   try { xmpTitle = meta && meta.metadata ? String(meta.metadata.get('dc:title') || '').trim() : ''; } catch (e) { /* no XMP */ }
   const markInfo = await pdf.getMarkInfo().catch(() => null);
   X.meta = { title: xmpTitle || String(info.Title || '').trim(), lang: String(info.Language || '').trim(), author: String(info.Author || '').trim(),
-    marked: !!(markInfo && markInfo.Marked), encrypted: !!info.IsEncrypted };
+    marked: !!(markInfo && markInfo.get('Marked')), encrypted: !!info.IsEncrypted };
   for (let i = 0; i < pdf.numPages; i++) {
     if (opts.cancelled && opts.cancelled()) return null;
     if (opts.progress) opts.progress(i + 1, pdf.numPages);
@@ -87,7 +87,79 @@ async function extractPage(pdf, i, opts) {
   let ctm = [1, 0, 0, 1, 0, 0];
   const ctmStack = [], ms = [];
   let path = [];
-  const pt = (x, y) => { const p = Util.applyTransform([x, y], ctm); return [p[0] - ox, p[1] - oy]; };
+  const pt = (x, y) => { const p = applyTransform([x, y], ctm); return [p[0] - ox, p[1] - oy]; };
+  // A path comes as one constructPath op: [paint op, [buffer], bounding box].
+  // The buffer holds drawing commands (moveTo, lineTo, curveTo,
+  // quadraticCurveTo, closePath: 0-4) each followed by its points. A
+  // rectangle drawn with 're' arrives as a closed four-corner subpath; it is
+  // read back as a rectangle, which the rule and table finding relies on.
+  const subpathsOf = (buf) => {
+    const subs = [];
+    let s = null;
+    const begin = (x, y) => { s = { start: [x, y], segs: [], closed: false }; subs.push(s); };
+    for (let j = 0; j < buf.length;) {
+      const op = buf[j++];
+      if (op === 0) { begin(buf[j], buf[j + 1]); j += 2; }
+      else if (op === 1) { if (!s) begin(buf[j], buf[j + 1]); s.segs.push({ curve: false, to: [buf[j], buf[j + 1]] }); j += 2; }
+      else if (op === 2) { if (s) s.segs.push({ curve: true, to: [buf[j + 4], buf[j + 5]] }); j += 6; }
+      else if (op === 3) { if (s) s.segs.push({ curve: true, to: [buf[j + 2], buf[j + 3]] }); j += 4; }
+      else if (op === 4) { if (s) { s.closed = true; begin(s.start[0], s.start[1]); } }
+      else break;
+    }
+    return subs.filter((sp) => sp.segs.length);
+  };
+  const cornersOf = (sp) => {
+    if (!sp.closed || sp.segs.some((g) => g.curve)) return null;
+    let c = [sp.start, ...sp.segs.map((g) => g.to)];
+    if (c.length === 5 && c[4][0] === c[0][0] && c[4][1] === c[0][1]) c = c.slice(0, 4);
+    if (c.length !== 4) return null;
+    for (let k = 0; k < 4; k++) { const a = c[k], b = c[(k + 1) % 4]; if (a[0] !== b[0] && a[1] !== b[1]) return null; }
+    if (new Set(c.map((p) => p[0])).size !== 2 || new Set(c.map((p) => p[1])).size !== 2) return null;
+    return c;
+  };
+  const readPath = (buf) => {
+    for (const sp of subpathsOf(buf)) {
+      const corners = cornersOf(sp);
+      if (corners) {
+        const ps = corners.map((p) => pt(p[0], p[1])), xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
+        path.push({ rect: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] });
+        continue;
+      }
+      const start = pt(sp.start[0], sp.start[1]);
+      let cur = start;
+      for (const g of sp.segs) { const p = pt(g.to[0], g.to[1]); path.push(g.curve ? { curve: [cur, p] } : { line: [cur, p] }); cur = p; }
+      if (sp.closed) path.push({ line: [cur, start] });
+    }
+  };
+  // Paint the path read so far: op is fill, stroke, endPath (a clip) etc.
+  const paintPath = (op) => {
+    const painted = op !== OPS.endPath;
+    const stroked = op !== OPS.fill && op !== OPS.eoFill && op !== OPS.endPath;
+    const mcid = (() => { if (opts.outerMcid) { for (const s of ms) if (s.mcid != null) return s.mcid; return null; } for (let j = ms.length - 1; j >= 0; j--) if (ms[j].mcid != null) return ms[j].mcid; return null; })();
+    if (painted && path.length) {
+      let bb = null;
+      for (const s of path) {
+        const ps = s.rect ? null : (s.line || s.curve).filter(Boolean);
+        const r = s.rect || [Math.min(...ps.map((p) => p[0])), Math.min(...ps.map((p) => p[1])), Math.max(...ps.map((p) => p[0])), Math.max(...ps.map((p) => p[1]))];
+        bb = bb ? union(bb, r) : r;
+        if (s.rect) {
+          const w = r[2] - r[0], h = r[3] - r[1];
+          if (h <= 2.5 && w > 2) P.segs.push({ o: 'h', y: (r[1] + r[3]) / 2, a: r[0], b: r[2] });
+          else if (w <= 2.5 && h > 2) P.segs.push({ o: 'v', x: (r[0] + r[2]) / 2, a: r[1], b: r[3] });
+          else if (stroked) {
+            P.segs.push({ o: 'h', y: r[1], a: r[0], b: r[2] }, { o: 'h', y: r[3], a: r[0], b: r[2] },
+              { o: 'v', x: r[0], a: r[1], b: r[3] }, { o: 'v', x: r[2], a: r[1], b: r[3] });
+          } else P.fills.push(r);
+        } else if (s.line && stroked) {
+          const [[x0, y0], [x1, y1]] = s.line;
+          if (Math.abs(y1 - y0) < 1 && Math.abs(x1 - x0) > 2) P.segs.push({ o: 'h', y: (y0 + y1) / 2, a: Math.min(x0, x1), b: Math.max(x0, x1) });
+          else if (Math.abs(x1 - x0) < 1 && Math.abs(y1 - y0) > 2) P.segs.push({ o: 'v', x: (x0 + x1) / 2, a: Math.min(y0, y1), b: Math.max(y0, y1) });
+        }
+      }
+      if (bb) P.paths.push({ rect: bb, mcid, artifact: ms.some((s) => s.tag === 'Artifact') });
+    }
+    path = [];
+  };
   for (let k = 0; k < ol.fnArray.length; k++) {
     const fn = ol.fnArray[k], args = ol.argsArray[k];
     if (fn === OPS.save) ctmStack.push(ctm);
@@ -99,47 +171,8 @@ async function extractPage(pdf, i, opts) {
     else if (fn === OPS.beginMarkedContent) ms.push({ tag: tagName(args && args[0]), mcid: null });
     else if (fn === OPS.endMarkedContent) ms.pop();
     else if (fn === OPS.constructPath) {
-      const sub = args[0] || [], co = args[1] || [];
-      let c = 0, cur = null, start = null;
-      for (const op of sub) {
-        if (op === OPS.rectangle) {
-          const [x, y, w, h] = co.slice(c, c + 4); c += 4;
-          const a = pt(x, y), b = pt(x + w, y), d = pt(x + w, y + h), e = pt(x, y + h);
-          path.push({ rect: [Math.min(a[0], b[0], d[0], e[0]), Math.min(a[1], b[1], d[1], e[1]), Math.max(a[0], b[0], d[0], e[0]), Math.max(a[1], b[1], d[1], e[1])] });
-          cur = start = a;
-        } else if (op === OPS.moveTo) { cur = start = pt(co[c], co[c + 1]); c += 2; }
-        else if (op === OPS.lineTo) { const p = pt(co[c], co[c + 1]); c += 2; if (cur) path.push({ line: [cur, p] }); cur = p; }
-        else if (op === OPS.curveTo) { const p = pt(co[c + 4], co[c + 5]); c += 6; path.push({ curve: [cur, p] }); cur = p; }
-        else if (op === OPS.curveTo2 || op === OPS.curveTo3) { const p = pt(co[c + 2], co[c + 3]); c += 4; path.push({ curve: [cur, p] }); cur = p; }
-        else if (op === OPS.closePath) { if (cur && start) path.push({ line: [cur, start] }); cur = start; }
-      }
-    } else if (PAINT_OPS.has(fn)) {
-      const painted = fn !== OPS.endPath;
-      const stroked = fn !== OPS.fill && fn !== OPS.eoFill && fn !== OPS.endPath;
-      const mcid = (() => { if (opts.outerMcid) { for (const s of ms) if (s.mcid != null) return s.mcid; return null; } for (let j = ms.length - 1; j >= 0; j--) if (ms[j].mcid != null) return ms[j].mcid; return null; })();
-      if (painted && path.length) {
-        let bb = null;
-        for (const s of path) {
-          const ps = s.rect ? null : (s.line || s.curve).filter(Boolean);
-          const r = s.rect || [Math.min(...ps.map((p) => p[0])), Math.min(...ps.map((p) => p[1])), Math.max(...ps.map((p) => p[0])), Math.max(...ps.map((p) => p[1]))];
-          bb = bb ? union(bb, r) : r;
-          if (s.rect) {
-            const w = r[2] - r[0], h = r[3] - r[1];
-            if (h <= 2.5 && w > 2) P.segs.push({ o: 'h', y: (r[1] + r[3]) / 2, a: r[0], b: r[2] });
-            else if (w <= 2.5 && h > 2) P.segs.push({ o: 'v', x: (r[0] + r[2]) / 2, a: r[1], b: r[3] });
-            else if (stroked) {
-              P.segs.push({ o: 'h', y: r[1], a: r[0], b: r[2] }, { o: 'h', y: r[3], a: r[0], b: r[2] },
-                { o: 'v', x: r[0], a: r[1], b: r[3] }, { o: 'v', x: r[2], a: r[1], b: r[3] });
-            } else P.fills.push(r);
-          } else if (s.line && stroked) {
-            const [[x0, y0], [x1, y1]] = s.line;
-            if (Math.abs(y1 - y0) < 1 && Math.abs(x1 - x0) > 2) P.segs.push({ o: 'h', y: (y0 + y1) / 2, a: Math.min(x0, x1), b: Math.max(x0, x1) });
-            else if (Math.abs(x1 - x0) < 1 && Math.abs(y1 - y0) > 2) P.segs.push({ o: 'v', x: (x0 + x1) / 2, a: Math.min(y0, y1), b: Math.max(y0, y1) });
-          }
-        }
-        if (bb) P.paths.push({ rect: bb, mcid, artifact: ms.some((s) => s.tag === 'Artifact') });
-      }
-      path = [];
+      if (args[1] && args[1][0]) readPath(args[1][0]);
+      if (PAINT_OPS.has(args[0])) paintPath(args[0]);
     } else if (IMAGE_OPS.has(fn)) {
       const pts = [[0, 0], [1, 0], [0, 1], [1, 1]].map((p) => pt(p[0], p[1]));
       const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
@@ -183,7 +216,7 @@ async function renderPageCanvas(proxy, scale) {
 /* Cuts a region (PDF points) out of a rendered page and returns it as JPEG. */
 function cropRegion(rendered, page, rect, maxPx) {
   const { canvas, vp } = rendered;
-  const v = vp.convertToViewportRectangle([rect[0] + page.proxy.view[0], rect[1] + page.proxy.view[1], rect[2] + page.proxy.view[0], rect[3] + page.proxy.view[1]]);
+  const v = viewportRect(vp, [rect[0] + page.proxy.view[0], rect[1] + page.proxy.view[1], rect[2] + page.proxy.view[0], rect[3] + page.proxy.view[1]]);
   const x = Math.max(0, Math.floor(Math.min(v[0], v[2]))), y = Math.max(0, Math.floor(Math.min(v[1], v[3])));
   const w = Math.min(canvas.width - x, Math.ceil(Math.abs(v[2] - v[0]))), h = Math.min(canvas.height - y, Math.ceil(Math.abs(v[3] - v[1])));
   if (w < 1 || h < 1) return null;

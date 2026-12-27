@@ -135,7 +135,7 @@ async function renderPage() {
   try { await state.renderTask.promise; } catch (e) { if (!e || e.name !== 'RenderingCancelledException') console.error(e); }
 }
 function toView(vp, r) {
-  const v = vp.convertToViewportRectangle(r);
+  const v = viewportRect(vp, r);
   return { x: Math.min(v[0], v[2]), y: Math.min(v[1], v[3]), w: Math.abs(v[2] - v[0]), h: Math.abs(v[3] - v[1]) };
 }
 function drawOverlay(p, vp) {

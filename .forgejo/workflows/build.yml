@@ -1,0 +1,129 @@
+# PDF Wire: checks and tests every change, and makes a release of each push to main.
+#
+# - Pull requests: test only.
+# - Every push to main (and a manual run, Actions → Build PDF Wire → Run workflow): test,
+#   then publish a Forgejo release v<test build>.<n>, e.g. v7.0, v7.1 … The test build
+#   number comes from the app itself (python build/build.py build-number); changing it
+#   (docs/BUILD.md, "Before a release") starts a new series at v<N>.0.
+#
+# The release holds the site as a zip and as a csm deploy archive. Deploying to
+# app.pdfwire.com is done by hand from a cluster node (see the release notes), so this
+# workflow needs no access to production.
+#
+# Jobs run in Microsoft's Playwright image (Ubuntu 24.04, Python 3.12), whose Chromium
+# matches build/package.json.
+# Releases are made with the job's own token; set a RELEASE_TOKEN secret
+# (write:repository) only if that ever stops being allowed.
+name: Build PDF Wire
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Pushes to main run one at a time, so two runs never pick the same version number.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Check and test
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.48.2-noble
+      options: --shm-size=1g
+    steps:
+      - uses: actions/checkout@v4
+      # Ubuntu 24.04's Python takes packages only in a virtual environment.
+      - name: Install Python tools (fontTools for check, pikepdf for check-tagged)
+        run: |
+          set -eu
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq python3-venv >/dev/null
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install -q --disable-pip-version-check -r build/requirements.txt pikepdf
+          echo "$RUNNER_TEMP/py/bin" >> "$GITHUB_PATH"
+      - name: index.html is built from src/ and vendor/, fonts and licences are valid
+        run: python3 build/build.py check
+      - name: Install Playwright
+        working-directory: build
+        run: npm install --no-audit --no-fund --no-save
+      - name: Export smoke test (every font family through the audit)
+        working-directory: build
+        run: node smoke-test.mjs
+      - name: Remediation tests (rebuild and tag in place)
+        working-directory: build
+        run: node remediate-test.mjs
+      - name: Independent check of the tagged PDFs
+        working-directory: build
+        run: python3 check-tagged.py .cache/remediated/*-tagged.pdf
+      - uses: forgejo/upload-artifact@v4
+        if: failure()
+        with:
+          name: remediated-pdfs
+          path: build/.cache/remediated/
+          retention-days: 3
+          if-no-files-found: ignore
+
+  release:
+    needs: [test]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.48.2-noble
+    env:
+      FORGE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags, for the version number
+      - name: Version
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$PWD"
+          git fetch -q --tags --force origin
+          build="$(python3 build/build.py build-number)"
+          last=-1
+          for tag in $(git tag --list "v$build.*"); do
+            n="${tag#"v$build."}"
+            if [[ "$n" =~ ^[0-9]+$ ]] && (( n > last )); then last=$n; fi
+          done
+          version="$build.$((last + 1))"
+          echo "BUILD=$build" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "PDF Wire test build $build: release v$version"
+        shell: bash
+      - name: Package
+        run: python3 build/package.py "$VERSION" dist
+      - name: Publish release v${{ env.VERSION }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="${GITHUB_API_URL:-$GITHUB_SERVER_URL/api/v1}/repos/$GITHUB_REPOSITORY"
+          cat > notes.md <<EOF
+          PDF Wire **test build $BUILD**, from commit \`${GITHUB_SHA::7}\`. Checked with \`build.py check\`, the export smoke test, the remediation tests and \`check-tagged.py\`.
+
+          | File | What it is |
+          |---|---|
+          | \`pdf-wire-$VERSION.zip\` | The site: open \`index.html\` in a browser, or serve the folder |
+          | \`pdf-wire-$VERSION-deploy.tar.gz\` | The same files under \`code/\`, for csm |
+          | \`SHA256SUMS.txt\` | Checksums of both |
+
+          **Deploy to app.pdfwire.com:** copy the deploy archive and \`SHA256SUMS.txt\` to a cluster node, then:
+
+          \`\`\`
+          sha256sum -c --ignore-missing SHA256SUMS.txt
+          csm sites deploy apppdfwirecom --what code --note "test build $BUILD (v$VERSION)" --wait < pdf-wire-$VERSION-deploy.tar.gz
+          \`\`\`
+
+          csm checks the site after the deploy and rolls it back by itself if it got worse.
+          EOF
+          body="$(node -e 'const fs=require("fs");const [tag,sha,name]=process.argv.slice(1);console.log(JSON.stringify({tag_name:tag,target_commitish:sha,name,body:fs.readFileSync("notes.md","utf8")}))' "v$VERSION" "$GITHUB_SHA" "PDF Wire test build $BUILD (v$VERSION)")"
+          id="$(curl -fsS -X POST -H "Authorization: token $FORGE_TOKEN" -H 'Content-Type: application/json' -d "$body" "$api/releases" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>console.log(JSON.parse(s).id))')"
+          for f in dist/*; do
+            curl -fsS -o /dev/null -X POST -H "Authorization: token $FORGE_TOKEN" -F "attachment=@$f" "$api/releases/$id/assets?name=$(basename "$f")"
+            echo "uploaded $(basename "$f")"
+          done

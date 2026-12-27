@@ -1,8 +1,8 @@
 /* ---------- loading ---------- */
 async function openBytes(bytes, name) {
-  if (!pdfjsLib) { showError('The PDF engine did not load. Check your connection and reload the page.'); return; }
+  if (!pdfjsLib) { showError('The PDF engine (PDF.js) did not start. Reload the page; if it happens again, try an up-to-date browser.'); return; }
   const seq = ++state.loadSeq;
-  if (state.pdf) { try { state.pdf.destroy(); } catch (e) { /* ignore */ } }
+  if (state.pdf) { try { state.pdf.loadingTask.destroy(); } catch (e) { /* ignore */ } }
   Object.assign(state, { pdf: null, bytes: bytes.slice(), fileName: name, pages: [], nodes: new Map(), ordered: [], doc: null, findings: [], results: [], byNode: new Map(), pageIndex: 0, zoom: 1, selected: null, selectedFinding: null, manual: {} });
   setMode('audit');
   $('#viewer').hidden = true; $('#reportBtn').disabled = true;
@@ -13,7 +13,7 @@ async function openBytes(bytes, name) {
     const task = pdfjsLib.getDocument({ data: bytes, isEvalSupported: false });
     task.onPassword = () => { task.destroy(); };
     const pdf = await task.promise;
-    if (seq !== state.loadSeq) { pdf.destroy(); return; }
+    if (seq !== state.loadSeq) { pdf.loadingTask.destroy(); return; }
     const A = await auditPdf(pdf, () => seq !== state.loadSeq, (i, n) => setStatus(el('div', { class: 'status-msg', role: 'status' }, el('p', {}, 'Reading page ' + i + ' of ' + n + '…'))));
     if (!A || seq !== state.loadSeq) return;
     Object.assign(state, A, checkAudit(A), { pdf });

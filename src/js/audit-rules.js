@@ -24,7 +24,7 @@ const RULES = [
   { id: 'displayTitle', title: 'Title is shown in the window title bar', wcag: ['2.4.2'], mh: '07', severity: 'error',
     run(c, add) {
       if (c.doc.viewerPrefs === undefined) return 'skip';
-      if (!(c.doc.viewerPrefs && c.doc.viewerPrefs.DisplayDocTitle)) add({ title: 'Title is not shown in the title bar', detail: 'PDF viewers will show the file name instead. DisplayDocTitle must be true in the viewer preferences.' });
+      if (!(c.doc.viewerPrefs && c.doc.viewerPrefs.get('DisplayDocTitle'))) add({ title: 'Title is not shown in the title bar', detail: 'PDF viewers will show the file name instead. DisplayDocTitle must be true in the viewer preferences.' });
     } },
   { id: 'lang', title: 'Document language is set', wcag: ['3.1.1'], mh: '11', severity: 'error',
     run(c, add) {

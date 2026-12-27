@@ -11,18 +11,18 @@
       Figure...) or as Artifact, and a new structure tree, parent tree, link
       structure, language, title and metadata are written.
 
-   pdf-lib (MIT) parses and writes the file. It is loaded the first time it's
-   needed, so normal use of the editor doesn't pay for it. */
+   pdf-lib (MIT) parses and writes the file. It is built into the page
+   (VENDOR.pdflib) and started the first time it's needed, so normal use of
+   the editor doesn't pay for it. */
 
-const PDFLIB_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
 let pdfLibPromise = null;
 function loadPdfLib() {
   if (window.PDFLib) return Promise.resolve(window.PDFLib);
   if (!pdfLibPromise) pdfLibPromise = new Promise((res, rej) => {
     const s = document.createElement('script');
-    s.src = PDFLIB_URL; s.async = true;
+    s.src = URL.createObjectURL(new Blob([VENDOR.pdflib], { type: 'text/javascript' })); s.async = true;
     s.onload = () => (window.PDFLib ? res(window.PDFLib) : rej(new Error('pdf-lib did not start')));
-    s.onerror = () => { pdfLibPromise = null; s.remove(); rej(new Error('The tagging engine (pdf-lib) could not be downloaded. Check your connection and try again.')); };
+    s.onerror = () => { pdfLibPromise = null; s.remove(); rej(new Error('The tagging engine (pdf-lib) could not start. Reload the page and try again.')); };
     document.head.append(s);
   });
   return pdfLibPromise;
