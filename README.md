@@ -11,7 +11,7 @@ Most PDF tools treat accessibility as a clean-up step after the document is fini
 
 > **Status:** test build 13. The app is usable for creating simple accessible documents, for auditing existing PDFs, and for remediating simple existing PDFs (tagging in place is experimental). See [Roadmap](#roadmap).
 
-The project website, [pdfwire.com](https://pdfwire.com), is a WordPress site. Its theme and pages are in [`wordpress/`](wordpress/README.md).
+The project website, [pdfwire.com](https://pdfwire.com), is a separate WordPress site; this repository holds only the app.
 
 ## Features
 
