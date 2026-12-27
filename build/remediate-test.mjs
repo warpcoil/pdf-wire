@@ -12,7 +12,7 @@
 // added; tag in place: the first heading or paragraph is tagged H1), standing
 // in for the person doing the review. Tag in place can't add text, so a PDF
 // with no text at all (vector-chart.pdf) is expected to fail only on its H1. Fails if either
-// method throws or its output has an audit error. The tagged files are
+// method throws or its output has an audit error. The rebuilt and tagged files are
 // written to build/.cache/remediated/ so they can also be checked with
 // build/check-tagged.py, which doesn't share any code with the app:
 //
@@ -65,7 +65,8 @@ for (const f of files) {
         d.blocks.unshift({ id: 'testh1', type: 'heading', style: {}, level: 1, text: d.title || 'Test document' });
       const o = await buildPdf(d);
       const { C } = await auditBytes(o.bytes.slice());
-      out.rebuild = { pages: o.pages, bytes: o.bytes.length, errors: errs(C) };
+      let s = ''; for (let i = 0; i < o.bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, o.bytes.subarray(i, i + 0x8000));
+      out.rebuild = { pages: o.pages, bytes: o.bytes.length, errors: errs(C), b64: btoa(s) };
     } catch (e) { out.rebuild = { errors: ['exception: ' + e.message] }; }
     try {
       const T = await M.prepareTagging('test.pdf', u, X, null);
@@ -85,6 +86,7 @@ for (const f of files) {
     pdf.loadingTask.destroy();
     return out;
   }, b64);
+  if (r.rebuild.b64) writeFileSync(join(outDir, basename(f).replace(/\.pdf$/i, '') + '-rebuilt.pdf'), Buffer.from(r.rebuild.b64, 'base64'));
   if (r.tag.b64) writeFileSync(join(outDir, basename(f).replace(/\.pdf$/i, '') + '-tagged.pdf'), Buffer.from(r.tag.b64, 'base64'));
   const ok = !r.rebuild.errors.length && !r.tag.errors.length;
   if (!ok) failed++;

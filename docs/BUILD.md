@@ -100,6 +100,7 @@ build/
 ├── smoke-test.mjs    Optional export test in headless Chromium (Node)
 ├── remediate-test.mjs     Optional test of both remediation methods (Node)
 ├── check-tagged.py        Independent structure check for tagged PDFs (pikepdf)
+├── verapdf-check.py       veraPDF (PDF/UA-1) on every exported, rebuilt and tagged PDF
 ├── remediation-fixtures.py  Makes the ReportLab test PDFs in examples/remediation/
 ├── package.json      Dependencies for the smoke test (Playwright)
 ├── package.py        Packs a release: the site zip and the csm deploy archive (CI)
@@ -124,7 +125,7 @@ vendor/
 - **Python 3.9 or later.** `compile` needs nothing else.
 - **fontTools** for `fonts` and `check`: `pip install -r build/requirements.txt` (the pinned version needs Python 3.11 or later)
 - **Internet access** for `fonts` only. Source fonts are downloaded from `raw.githubusercontent.com` and cached in `build/.cache/`.
-- Optional, for the smoke and remediation tests: **Node.js 18 or later**; for `check-tagged.py`, **pikepdf**.
+- Optional, for the smoke and remediation tests: **Node.js 18 or later**; for `check-tagged.py`, **pikepdf**; for `verapdf-check.py`, **veraPDF** on the PATH, or Docker (it then uses the `verapdf/cli` image).
 
 On Windows, use `py` in place of `python` if `python` isn't on your path.
 
@@ -241,11 +242,11 @@ npx playwright install chromium
 npm test
 ```
 
-PDF.js is built into `index.html`, so the test runs offline. It blocks the analytics counter and Google Fonts, so runs aren't counted as visits.
+Each export is written to `build/.cache/exports/`. PDF.js is built into `index.html`, so the test runs offline. It blocks the analytics counter and Google Fonts, so runs aren't counted as visits.
 
 ## Remediation tests
 
-`build/remediate-test.mjs` runs both remediation methods, rebuild and tag in place, on every PDF in `examples/` and `examples/remediation/` (or the files you name), in headless Chromium with the app's own code. A placeholder description is given to every image, and English to any file without a language, standing in for the review. Each result goes through the app's audit; any error fails the test. The tagged files are written to `build/.cache/remediated/`.
+`build/remediate-test.mjs` runs both remediation methods, rebuild and tag in place, on every PDF in `examples/` and `examples/remediation/` (or the files you name), in headless Chromium with the app's own code. A placeholder description is given to every image, and English to any file without a language, standing in for the review. Each result goes through the app's audit; any error fails the test. The rebuilt and tagged files are written to `build/.cache/remediated/`.
 
 `build/check-tagged.py` then checks those files without using any PDF Wire code: every drawing operation is tagged or an artifact, the parent tree matches the structure tree, figures have alternative text, header cells have a scope, links are tagged with an `OBJR`, and no form XObject keeps old MCIDs. With `--original` and `--render`, it also renders both files with `pdftoppm` and confirms every page is pixel-for-pixel identical.
 
@@ -257,13 +258,27 @@ python check-tagged.py .cache/remediated/*-tagged.pdf
 python check-tagged.py .cache/remediated/two-column-newsletter-tagged.pdf --original ../examples/remediation/two-column-newsletter.pdf --render
 ```
 
+## veraPDF
+
+`build/verapdf-check.py` runs [veraPDF](https://verapdf.org), the reference PDF/UA validator, on the files the two tests wrote, with the PDF/UA-1 profile:
+
+- A file that claims PDF/UA must pass every rule.
+- A file without the claim must fail only the reasons the app gave for not claiming it. Tag in place drops the claim when the original's fonts aren't embedded, so the only failures allowed are the missing PDF/UA identifier (clause 5) and the unembedded fonts (7.21.4.1).
+
+```
+cd build
+python verapdf-check.py .cache/exports/*.pdf .cache/remediated/*.pdf
+```
+
+It uses `verapdf` from the PATH, or else the `verapdf/cli` Docker image.
+
 To change the ReportLab test files, edit and run `python build/remediation-fixtures.py` (needs `reportlab` and `pillow`). How the other test files were made is described in `examples/remediation/README.md`. [REMEDIATION.md](REMEDIATION.md#8-testing) lists the current results.
 
 ## Before a release
 
 1. `python build/build.py all` if `fonts.json` changed. Otherwise `python build/build.py compile`, then `check`.
-2. `npm test` and `node remediate-test.mjs` in `build/`, then `python check-tagged.py .cache/remediated/*-tagged.pdf`.
-3. Export a document with the editor and validate it with [veraPDF](https://verapdf.org) (PDF/UA-1 profile) or [PAC](https://pac.pdf-accessibility.org/).
+2. `npm test` and `node remediate-test.mjs` in `build/`, then `python check-tagged.py .cache/remediated/*-tagged.pdf` and `python verapdf-check.py .cache/exports/*.pdf .cache/remediated/*.pdf`.
+3. Optionally, also check an export with [PAC](https://pac.pdf-accessibility.org/).
 4. Update the test build number in the `<title>` in `src/index.html`, the brand in `src/html/appbar.html`, the producer in `src/js/pdf-writer.js`, the report footer in `src/js/audit-report.js`, and `README.md`.
 5. If the website should offer the new build, run `python wordpress/build-theme.py` and upload `wordpress/dist/pdf-wire-theme.zip`.
 6. Commit `src/`, `index.html` and any other changes together. `build/.cache/`, `wordpress/dist/` and `wordpress/theme/pdf-wire/editor/` are not committed.
@@ -273,7 +288,7 @@ To change the ReportLab test files, edit and run `python build/remediation-fixtu
 
 `.forgejo/workflows/build.yml` runs on Forgejo Actions, on the runner's Ubuntu 24.04 image (Python 3.12, which `fonttools` needs). The test job installs Playwright's Chromium with `npx playwright install --with-deps chromium`:
 
-- **Every pull request and push:** `build.py check`, the smoke test, the remediation tests and `check-tagged.py`. If a test fails, the tagged PDFs are kept as a workflow artifact for three days.
+- **Every pull request and push:** `build.py check`, the smoke test, the remediation tests, `check-tagged.py` and veraPDF (a pinned release, its download checked against a SHA-256). If a test fails, the test PDFs and veraPDF's report are kept as a workflow artifact for three days.
 - **Every push to `main`** (or a manual run): after the tests pass, a Forgejo release `v<test build>.<n>`, for example `v7.0`, then `v7.1` for the next push. Changing the test build number starts again at `.0`. The release holds `pdf-wire-<version>.zip` (the site), `pdf-wire-<version>-deploy.tar.gz` (the same files under `code/`, for `csm sites deploy`) and `SHA256SUMS.txt`, all made by `python build/package.py <version>`.
 
 The workflow has no access to the live site. The release notes give the command that deploys the build to app.pdfwire.com from a cluster node; csm checks the site afterwards and rolls the deploy back by itself if the site got worse.

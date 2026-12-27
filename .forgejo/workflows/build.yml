@@ -63,11 +63,34 @@ jobs:
       - name: Independent check of the tagged PDFs
         working-directory: build
         run: python3 check-tagged.py .cache/remediated/*-tagged.pdf
+      # veraPDF, the reference PDF/UA validator, pinned by version and SHA-256
+      # (the installer is signed by the veraPDF Consortium, key 3184863278B17FE7).
+      - name: Install veraPDF
+        env:
+          VERAPDF_VERSION: 1.30.4
+          VERAPDF_SHA256: 04415ef3f149526a3048b9889723e81320ddf013bd891bcc7f0f297f3eadcc23
+        run: |
+          set -eu
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jre-headless unzip >/dev/null
+          cd "$RUNNER_TEMP"
+          zip="verapdf-greenfield-$VERAPDF_VERSION-installer.zip"
+          curl -sSfLO "https://software.verapdf.org/rel/${VERAPDF_VERSION%.*}/$zip"
+          echo "$VERAPDF_SHA256  $zip" | sha256sum -c -
+          unzip -q "$zip"
+          echo "INSTALL_PATH=$RUNNER_TEMP/verapdf" > verapdf.properties
+          java -jar "verapdf-greenfield-$VERAPDF_VERSION/verapdf-izpack-installer-$VERAPDF_VERSION.jar" -options verapdf.properties >/dev/null
+          echo "$RUNNER_TEMP/verapdf" >> "$GITHUB_PATH"
+      - name: veraPDF (PDF/UA-1) on every export, rebuild and tagged file
+        working-directory: build
+        run: python3 verapdf-check.py --json .cache/verapdf-report.json .cache/exports/*.pdf .cache/remediated/*.pdf
       - uses: forgejo/upload-artifact@v4
         if: failure()
         with:
-          name: remediated-pdfs
-          path: build/.cache/remediated/
+          name: test-pdfs
+          path: |
+            build/.cache/exports/
+            build/.cache/remediated/
+            build/.cache/verapdf-report.json
           retention-days: 3
           if-no-files-found: ignore
 

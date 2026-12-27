@@ -5051,6 +5051,19 @@ async function writeTagged(T) {
   cat.set(N('StructTreeRoot'), STR);
   cat.set(N('MarkInfo'), ctx.obj({ Marked: true }));
   cat.delete(N('RoleMap'));
+  // PDF/UA-1 7.10: every optional content configuration needs a non-empty Name
+  const ocp = cat.lookup(N('OCProperties'));
+  if (ocp instanceof L.PDFDict) {
+    const cfgs = [ocp.lookup(N('D'))];
+    const more = ocp.lookup(N('Configs'));
+    if (more instanceof L.PDFArray) for (let i = 0; i < more.size(); i++) cfgs.push(more.lookup(i));
+    cfgs.forEach((c, i) => {
+      if (!(c instanceof L.PDFDict)) return;
+      const n = c.lookup(N('Name'));
+      const text = n && n.decodeText ? n.decodeText().trim() : '';
+      if (!text) c.set(N('Name'), L.PDFHexString.fromText(i ? 'Layers ' + (i + 1) : 'Default layers'));
+    });
+  }
   doc.setTitle(T.title, { showInWindowTitleBar: true });
   doc.setLanguage(T.lang);
   doc.setProducer(XMP_PRODUCER);
