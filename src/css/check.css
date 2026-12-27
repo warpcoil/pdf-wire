@@ -1,0 +1,44 @@
+/* Check: an existing PDF's tags, drawn over its pages, and the tag tree */
+
+/* tag tree */
+.tree-page{border-bottom:1px solid var(--line-soft)}
+.tree-page>summary{min-height:var(--h-lg);display:flex;align-items:center;gap:8px;padding:0 16px;cursor:pointer;font-weight:600;list-style:none}
+.tree-page>summary::-webkit-details-marker{display:none}
+.tree-page>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+.tree-page[open]>summary::before{transform:rotate(45deg)}
+.tree-page>summary .count{margin-left:auto;font-weight:500;font-size:var(--fs-sm);color:var(--muted)}
+ul.tree{list-style:none;margin:0;padding:0 8px 8px}
+ul.tree ul{list-style:none;margin:0 0 0 14px;padding:0 0 0 16px;border-left:1px solid var(--line-soft)}
+/* a row in any list of tags or blocks (tree, outline, structure) */
+.row{width:100%;min-height:var(--h);display:flex;align-items:center;gap:8px;padding:3px 8px;border:1.5px solid transparent;border-radius:var(--r-sm);background:transparent;text-align:left;cursor:pointer}
+.row:hover{background:var(--panel-2)}
+.row[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.row .lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.row .lbl.missing{font-style:italic}
+
+/* the page with its tags */
+.stage{padding:28px 24px 48px;display:flex;justify-content:center}
+.sheet{position:relative;background:var(--paper);box-shadow:var(--paper-shadow);flex:none}
+.sheet canvas{display:block}
+.overlay{position:absolute;inset:0}
+.ov{position:absolute;padding:0;margin:0;border:0;background:transparent;cursor:pointer;outline:1.5px solid var(--c);outline-offset:3px;border-radius:2px}
+.ov:hover{background:color-mix(in srgb,var(--c) 8%,transparent)}
+.ov:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.ov.sel,.ov.multi{outline:3px solid var(--paper-accent);outline-offset:4px;background:rgba(33,72,192,.06)}
+.ov.issue{outline-style:dashed;outline-color:var(--paper-err)}
+.ov.sel.issue{outline-style:solid;outline-color:var(--paper-accent)}
+.ov .labels{position:absolute;left:-5px;top:-21px;display:flex;gap:4px;align-items:center;pointer-events:none}
+.ov .tag{font:500 10.5px/1 'JetBrains Mono',ui-monospace,monospace;padding:3px 5px;border-radius:3px;background:var(--c);color:#FFFFFF;white-space:nowrap}
+.ov .ord{position:absolute;right:-14px;top:-14px;width:22px;height:22px;border-radius:50%;background:var(--paper-mark);color:#FFFFFF;font:600 11px/22px 'Inter',sans-serif;text-align:center;pointer-events:none}
+.ov .bad{display:inline-flex;align-items:center;gap:4px;font:600 11px/1 'Inter',sans-serif;padding:1px 4px;border-radius:3px;background:var(--paper-err-bg);color:var(--paper-err-ink);border:1px solid var(--paper-err-line);white-space:nowrap}
+.ov .bad svg{width:13px;height:13px;color:var(--paper-err)}
+.ov .bad.warn{background:var(--paper-warn-bg);color:var(--paper-warn-ink);border-color:var(--paper-warn-line)}
+.ov .bad.warn svg{color:var(--paper-warn)}
+.ov .bad .txt{display:none}
+.ov.sel .bad .txt,.ov:hover .bad .txt,.ov:focus-visible .bad .txt{display:inline}
+.hide-order .ov .ord{display:none}
+.hide-tags .ov{display:none}
+.untag{position:absolute;outline:2px dashed var(--paper-err);outline-offset:2px;background:rgba(179,54,27,.08);pointer-events:none}
+.untag span{position:absolute;left:-4px;top:-20px;font:600 10.5px/1 'Inter',sans-serif;padding:3px 5px;border-radius:3px;background:var(--paper-err);color:#FFFFFF;white-space:nowrap}
+
+@media (forced-colors: active){.ov{outline-color:CanvasText}.ov.sel{outline-color:Highlight}}
