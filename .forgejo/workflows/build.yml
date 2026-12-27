@@ -10,8 +10,9 @@
 # app.pdfwire.com is done by hand from a cluster node (see the release notes), so this
 # workflow needs no access to production.
 #
-# Jobs run in Microsoft's Playwright image (Ubuntu 24.04, Python 3.12), whose Chromium
-# matches build/package.json.
+# Jobs run on the runner's own Ubuntu 24.04 image (it trusts this Forgejo's HTTPS
+# certificate, which checkout and the release upload need); the tests install
+# Playwright's Chromium and its system libraries themselves.
 # Releases are made with the job's own token; set a RELEASE_TOKEN secret
 # (write:repository) only if that ever stops being allowed.
 name: Build PDF Wire
@@ -31,26 +32,28 @@ jobs:
   test:
     name: Check and test
     runs-on: ubuntu-24.04
-    container:
-      image: mcr.microsoft.com/playwright:v1.48.2-noble
-      options: --shm-size=1g
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
       # Ubuntu 24.04's Python takes packages only in a virtual environment.
       - name: Install Python tools (fontTools for check, pikepdf for check-tagged)
         run: |
           set -eu
           export DEBIAN_FRONTEND=noninteractive
-          apt-get update -qq
-          apt-get install -y -qq python3-venv >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3 python3-venv >/dev/null
           python3 -m venv "$RUNNER_TEMP/py"
           "$RUNNER_TEMP/py/bin/pip" install -q --disable-pip-version-check -r build/requirements.txt pikepdf
           echo "$RUNNER_TEMP/py/bin" >> "$GITHUB_PATH"
       - name: index.html is built from src/ and vendor/, fonts and licences are valid
         run: python3 build/build.py check
-      - name: Install Playwright
+      - name: Install Playwright and Chromium
         working-directory: build
-        run: npm install --no-audit --no-fund --no-save
+        run: |
+          npm install --no-audit --no-fund --no-save
+          npx playwright install --with-deps chromium
       - name: Export smoke test (every font family through the audit)
         working-directory: build
         run: node smoke-test.mjs
@@ -72,14 +75,17 @@ jobs:
     needs: [test]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    container:
-      image: mcr.microsoft.com/playwright:v1.48.2-noble
     env:
       FORGE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # tags, for the version number
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Python
+        run: command -v python3 || { sudo apt-get update -qq && sudo apt-get install -y -qq python3 >/dev/null; }
       - name: Version
         run: |
           set -euo pipefail

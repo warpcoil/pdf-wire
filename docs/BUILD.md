@@ -273,7 +273,7 @@ To change the ReportLab test files, edit and run `python build/remediation-fixtu
 
 ## Continuous integration
 
-`.forgejo/workflows/build.yml` runs on Forgejo Actions, in Microsoft's Playwright image for Ubuntu 24.04 (its Chromium matches `build/package.json`; `fonttools` needs its Python 3.12):
+`.forgejo/workflows/build.yml` runs on Forgejo Actions, on the runner's Ubuntu 24.04 image (Python 3.12, which `fonttools` needs). The test job installs Playwright's Chromium with `npx playwright install --with-deps chromium`:
 
 - **Every pull request and push:** `build.py check`, the smoke test, the remediation tests and `check-tagged.py`. If a test fails, the tagged PDFs are kept as a workflow artifact for three days.
 - **Every push to `main`** (or a manual run): after the tests pass, a Forgejo release `v<test build>.<n>`, for example `v7.0`, then `v7.1` for the next push. Changing the test build number starts again at `.0`. The release holds `pdf-wire-<version>.zip` (the site), `pdf-wire-<version>-deploy.tar.gz` (the same files under `code/`, for `csm sites deploy`) and `SHA256SUMS.txt`, all made by `python build/package.py <version>`.
