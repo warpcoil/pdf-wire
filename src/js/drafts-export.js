@@ -80,7 +80,7 @@ async function openExport() {
     const figs = B.filter((b) => b.type === 'image' && b.data && !b.decorative).length, decos = B.filter((b) => b.type === 'image' && b.data && b.decorative).length;
     const tables = B.filter((b) => b.type === 'table' && hasContent(b)).length, hs = B.filter((b) => b.type === 'heading' && b.text.trim()).length;
     const fams = [...new Set(B.filter(TEXTY).map((b) => resolveStyle(b, author.doc).font).concat([famKey(author.doc.font)]))].map((k) => (FAMILIES.find((f) => f[0] === k) || [0, k])[1]);
-    body.append(el('div', { class: 'okbox', role: 'status' }, icon('ok'), el('span', {}, el('strong', { style: 'display:block' }, 'Ready: ' + fname),
+    body.append(el('div', { class: 'okbox', role: 'status' }, icon('ok'), el('span', { id: 'expReady' }, el('strong', { style: 'display:block' }, 'Ready: ' + fname),
       el('span', { class: 'small' }, plural(out.pages, 'page') + ', ' + Math.max(1, Math.round(out.bytes.length / 1024)) + ' KB. The exported file was re-checked: 0 errors, ' + plural(passed, 'rule') + ' passed.'))),
     el('h3', {}, 'What’s in the file'),
     el('ul', { class: 'plain' },
@@ -96,7 +96,7 @@ async function openExport() {
     const dl = el('button', { type: 'button', class: 'btn primary', onclick: async () => {
       try { await saveFile(fname, new Blob([author.lastPdf], { type: 'application/pdf' })); dlNote.textContent = 'Saved.'; }
       catch (err) { dlNote.textContent = err && err.code === 'declined' ? 'Download cancelled.' : 'Downloads aren’t available here.'; }
-    } }, 'Download PDF');
+    }, 'aria-describedby': 'expReady' }, 'Download PDF');   // focus goes here, so the result is read with it
     foot.append(dl, dlNote);
     foot.append(viewBtn, close);
     dl.focus();

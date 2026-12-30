@@ -56,7 +56,8 @@ function updateToolbar() {
   $('#moveDownBtn').disabled = !single || i < 0 || i >= author.doc.blocks.length - 1;
   $('#deleteBtn').disabled = !ids.length;
   $('#combineBtn').disabled = !(texty.length >= 2 || (texty.length === 1 && author.doc.blocks.slice(i + 1).some(isTexty)));
-  $('#selInfo').textContent = ids.length > 1 ? plural(ids.length, 'block') + ' selected' + (texty.length >= 2 ? '. Combine joins their text.' : '.') : 'Ctrl-click or Shift-click to select several blocks.';
+  const info = ids.length > 1 ? plural(ids.length, 'block') + ' selected' + (texty.length >= 2 ? '. Combine joins their text.' : '.') : 'Ctrl-click or Shift-click to select several blocks.';
+  if ($('#selInfo').textContent !== info) $('#selInfo').textContent = info;   // a live region: rewriting the same text makes screen readers say it again
   updateHistoryButtons();
 }
 function styleSelected(k, v) {

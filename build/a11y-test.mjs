@@ -90,6 +90,13 @@ for (const type of engines) {
   const cb = []; (function w(n) { if (!n) return; if (n.role === "checkbox") cb.push(n.name); (n.children || []).forEach(w); })(snap);
   ok(cb.includes("Tags") && !cb.some((n) => n.includes("✓")), "Show checkboxes have no ✓ in their names: " + cb.slice(0, 3).join(", "));
 
+  // Check & export: focus lands on Download PDF, which carries the result
+  p = await open(b);
+  await p.click("#homeNew"); await p.fill("#dTitle", "Export test"); await p.press("#dTitle", "Enter"); await p.waitForTimeout(500);
+  await p.click("#exportBtn"); await p.waitForSelector("#exportFoot .btn.primary", { timeout: 30000 });
+  const dl = await p.evaluate(() => { const a = document.activeElement, d = document.getElementById(a.getAttribute("aria-describedby") || "-"); return a.textContent.trim() + " | " + (d ? d.textContent.trim().slice(0, 40) : "no description"); });
+  ok(/^Download PDF \| Ready: export-test\.pdf/.test(dl), "export dialog: Download PDF is focused and described by the result: " + dl);
+
   // Remediate the untagged sample: focus on What was found; alt text field
   p = await open(b);
   await p.click("#homeRemSample"); await p.waitForSelector("#remFound", { timeout: 30000 }); await p.waitForTimeout(200);
