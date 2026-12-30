@@ -28,10 +28,10 @@
         <div class="card"><h3>Create a new PDF</h3><p>Write with headings, paragraphs, lists, images and tables. The PDF is tagged as you write and can only be exported once it passes every check.</p>
           <div class="actions"><button type="button" class="btn primary" id="homeNew">New document</button></div></div>
         <div class="card"><h3>Remediate an existing PDF</h3><p>Make an inaccessible PDF accessible. Rebuild it as a new document, or tag the original pages in place. You review headings and tables and describe every image.</p>
-          <div class="actions"><span class="btn file-btn"><span aria-hidden="true">Choose a PDF</span><input type="file" id="homeRemediate" accept="application/pdf,.pdf" aria-label="Choose a PDF to remediate"></span>
+          <div class="actions"><button type="button" class="btn" data-file="homeRemediate" aria-label="Choose a PDF to remediate">Choose a PDF</button><input type="file" id="homeRemediate" accept="application/pdf,.pdf" hidden>
           <button type="button" class="btn" id="homeRemSample">Try an untagged sample</button></div></div>
         <div class="card"><h3>Check an existing PDF</h3><p>See its tags and reading order, and every WCAG and PDF/UA problem this version can detect.</p>
-          <div class="actions"><span class="btn file-btn"><span aria-hidden="true">Open a PDF</span><input type="file" id="homeOpen" accept="application/pdf,.pdf,.pwj,application/json,.json" aria-label="Open a PDF or a .pwj draft"></span>
+          <div class="actions"><button type="button" class="btn" data-file="homeOpen" aria-label="Open a PDF or a .pwj draft">Open a PDF</button><input type="file" id="homeOpen" accept="application/pdf,.pdf,.pwj,application/json,.json" hidden>
           <button type="button" class="btn" id="homeSample">Try the sample PDF</button></div></div>
       </div>
       <p class="small muted">You can also drop a PDF or a .pwj draft anywhere here. PDF Wire follows your computer’s light or dark setting.</p>

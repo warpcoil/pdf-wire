@@ -12,9 +12,6 @@
 .btn.primary[disabled]:hover{background:var(--accent)}
 .btn.link{border-color:transparent;background:transparent;color:var(--accent);font-weight:600;padding:0 8px}
 .btn.link:hover{background:var(--accent-soft)}
-.file-btn{position:relative}
-.file-btn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
-.file-btn:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .iconbtn{width:var(--h-lg);height:var(--h-lg);border-radius:var(--r-sm);border:0;background:transparent;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .iconbtn:hover{background:var(--panel-2)}
 .iconbtn[disabled]{opacity:.4;cursor:not-allowed}

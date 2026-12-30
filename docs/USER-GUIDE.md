@@ -318,11 +318,11 @@ The file name is made from the document title.
 
 ## 10. Checking an existing PDF
 
-Select the **Check** tab, or **Open** a PDF. Select **Open sample PDF** in the header to try a sample with known problems.
+**Open** a PDF, or select the **Check** tab: with nothing open, it takes you to **Check an existing PDF** on the home screen. Select **Open sample PDF** in the header, or **Try the sample PDF** on the home screen, to try a sample with known problems.
 
 ### Screen layout
 
-- **Tags (left):** the PDF's tag tree, page by page. A cross or warning icon marks tags with problems. Select a tag to inspect it.
+- **Tags (left):** the PDF's tag tree, page by page. A cross or warning icon marks tags with problems. Select a tag to inspect it. Each page's list is one stop for **Tab**: use the arrow keys to move between its tags.
 - **Header:** **Open sample PDF**, **Remediate this PDF** and **Accessibility report**, as well as **New** and **Open**.
 - **Page (centre):** the rendered page, with tag overlays drawn over it. The view bar above it has:
   - page navigation and zoom, including **Fit width**
@@ -432,7 +432,7 @@ Tag-in-place work isn't saved as a draft, so finish in one sitting.
 
 ## 12. Keyboard reference
 
-The app works with a keyboard alone. Every control is reachable with **Tab**, and the focused item always has a visible outline.
+The app works with a keyboard alone. Every control is reachable with **Tab**, and the focused item always has a visible outline. Long runs of tags (each page's tag list, and the tags drawn over a page) are a single **Tab** stop: move inside them with the arrow keys. In Safari, turn on **Press Tab to highlight each item on a webpage** in Safari's Advanced settings, or use **Option+Tab**.
 
 | Where | Key | Action |
 | --- | --- | --- |
@@ -446,12 +446,12 @@ The app works with a keyboard alone. Every control is reachable with **Tab**, an
 | List item | Tab / Shift+Tab at the start of the item | Move it in / out a level |
 | Table cell | Tab / Shift+Tab | Next / previous cell |
 | Table cell | Enter | Cell below |
-| Checking view | Tab through the page | Visit each tagged block in reading order |
+| Checking view: tag list or page | ↑ ↓ (or ← →), Home, End | Move between tags in reading order; Enter selects one |
 | Anywhere except a text field | Ctrl+Z / Ctrl+Shift+Z or Ctrl+Y | Undo / redo (⌘ on a Mac) |
 | A block or tag | Ctrl-click / Shift-click | Add to the selection / select a range |
 | With blocks or tags selected | Escape | Clear the selection |
 | Dialogs | Escape | Close |
-| Tag in place | Tab through the page | Visit each tag in reading order |
+| Tag in place: tag list or page | ↑ ↓ (or ← →), Home, End | Move between tags in reading order; Enter selects one |
 
 ## 13. Troubleshooting
 

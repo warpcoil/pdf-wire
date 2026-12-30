@@ -96,6 +96,30 @@ const mcidOf = (id) => { const m = /_mc(\d+)$/.exec(id || ''); return m ? +m[1] 
 const tagName = (t) => (t && typeof t === 'object' && typeof t.name === 'string' ? t.name : t);
 const union = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 
+/* One Tab stop for a long run of buttons (a page's tags, the boxes on a page): Tab enters at the
+   current one and the next Tab leaves; the arrow keys, Home and End move between them. Screen
+   reader users can still read every button with their reading keys. Call again after re-rendering. */
+function roving(host, sel) {
+  if (!host.dataset.roving) {
+    host.dataset.roving = sel;
+    host.addEventListener('keydown', (e) => {
+      if (!e.target.matches(sel) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const all = [...host.querySelectorAll(sel)].filter((b) => b.getClientRects().length);
+      const i = all.indexOf(e.target);
+      const j = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[e.key];
+      if (j === undefined || i < 0) return;
+      e.preventDefault();
+      const t = all[Math.max(0, Math.min(j, all.length - 1))];
+      if (t) t.focus();
+    });
+    host.addEventListener('focusin', (e) => { if (e.target.matches(sel)) rovingSet(host, e.target); });
+  }
+  rovingSet(host, host.querySelector(sel + '[aria-current], ' + sel + '.sel') || host.querySelector(sel));
+}
+function rovingSet(host, cur) { if (cur) host.querySelectorAll(host.dataset.roving).forEach((b) => { b.tabIndex = b === cur ? 0 : -1; }); }
+/* keep the Tab stop on the selected item when it is selected some other way (from the page, a finding) */
+function rovingFollow(item) { const h = item && item.closest('[data-roving]'); if (h) rovingSet(h, item); }
+
 function setMode(m) {
   state.mode = m;
   document.body.dataset.mode = m;

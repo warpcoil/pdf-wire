@@ -233,14 +233,16 @@ function openDocDialog(mode) {
   document.querySelector('input[name="dSize"][value="' + (d.pageSize === 'Letter' ? 'Letter' : 'A4') + '"]').checked = true;
   $('#dTemplateWrap').hidden = mode === 'edit';
   $('#dReplaceNote').hidden = !(mode === 'new' && author.doc);
-  $('#dTitleErr').hidden = true; $('#dTitle').removeAttribute('aria-invalid');
+  $('#dTitleErr').hidden = true; $('#dTitle').removeAttribute('aria-invalid'); $('#dTitle').setAttribute('aria-describedby', 'dTitleHelp');
   $('#docDialog').showModal();
   $('#dTitle').focus();
 }
 function submitDocDialog(e) {
   e.preventDefault();
   const title = $('#dTitle').value.trim();
-  if (!title) { $('#dTitleErr').hidden = false; $('#dTitle').setAttribute('aria-invalid', 'true'); $('#dTitle').focus(); return; }
+  if (!title) {   // the error is only referenced while it shows: screen readers read hidden text that aria-describedby points at
+    $('#dTitleErr').hidden = false; $('#dTitle').setAttribute('aria-invalid', 'true'); $('#dTitle').setAttribute('aria-describedby', 'dTitleErr dTitleHelp'); $('#dTitle').focus(); return;
+  }
   const s = { title, lang: $('#dLang').value, author: $('#dAuthor').value.trim(), font: $('#dFont').value, pageSize: document.querySelector('input[name="dSize"]:checked').value,
     template: (document.querySelector('input[name="dTemplate"]:checked') || {}).value || 'blank' };
   $('#docDialog').close();

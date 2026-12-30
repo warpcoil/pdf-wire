@@ -48,6 +48,7 @@ function renderRtList() {
           iss ? icon(iss, iss === 'error' ? 'Needs alternative text' : 'Not checked yet') : null)));
     }));
     det.append(ol);
+    roving(det, '.row');
     if (arts.length) det.append(el('details', { class: 'more', style: 'margin:4px 10px 8px' }, el('summary', {}, plural(arts.length, 'artifact') + ' left out'),
       el('ul', { class: 'plain small' }, arts.map((a) => el('li', {}, clip(a.text || 'Image', 50) + ' (' + a.why + ') ',
         el('button', { type: 'button', class: 'btn link small', style: 'min-height:32px;padding:0 4px', onclick: () => rtRestore(a) }, 'Read it'))))));
@@ -58,10 +59,10 @@ function rtSelect(id, fromList) {
   const b = rtFind(id); if (!b) return;
   rt.sel = id;
   document.querySelectorAll('#rtList .row[aria-current]').forEach((r) => r.removeAttribute('aria-current'));
-  const row = document.querySelector('#rtList .row[data-rid="' + id + '"]'); if (row) { row.setAttribute('aria-current', 'true'); if (!fromList) row.scrollIntoView({ block: 'nearest' }); }
+  const row = document.querySelector('#rtList .row[data-rid="' + id + '"]'); if (row) { row.setAttribute('aria-current', 'true'); rovingFollow(row); if (!fromList) row.scrollIntoView({ block: 'nearest' }); }
   renderRtProps(); rtUpdateToolbar();
   if (b.page !== rt.page) { rt.page = b.page; rtRenderPage(); }
-  else { document.querySelectorAll('#rtOverlay .ov.sel').forEach((o) => o.classList.remove('sel')); const ov = document.querySelector('#rtOverlay .ov[data-rid="' + id + '"]'); if (ov) { ov.classList.add('sel'); if (fromList) ov.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
+  else { document.querySelectorAll('#rtOverlay .ov.sel').forEach((o) => o.classList.remove('sel')); const ov = document.querySelector('#rtOverlay .ov[data-rid="' + id + '"]'); if (ov) { ov.classList.add('sel'); rovingFollow(ov); if (fromList) ov.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
 }
 async function rtRenderPage() {
   const T = rt.T, P = T.Xp.pages[rt.page]; if (!P) return;
@@ -108,6 +109,7 @@ async function rtRenderPage() {
       el('span', { class: 'labels', 'aria-hidden': 'true' }, el('span', { class: 'tag' }, isArt ? 'Artifact' : b.role)),
       isArt ? null : el('span', { class: 'ord', 'aria-hidden': 'true' }, String(ord))));
   }
+  roving(ov, '.ov');
   $('#rtSheet').classList.toggle('hide-order', !$('#rtShowOrder').checked);
   $('#rtSheet').classList.toggle('hide-tags', !$('#rtShowTags').checked);
   $('#rtPageLabel').textContent = 'Page ' + (rt.page + 1) + ' of ' + T.Xp.pages.length;
