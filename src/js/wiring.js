@@ -8,7 +8,13 @@ async function checkMode() {
       openBytes(out.bytes, slug(author.doc.title) + '.pdf');
     } catch (e) { console.error(e); alert('The draft could not be built: ' + (e.message || e)); }
   } else if (state.pdf) setMode('audit');
-  else $('#checkInput').click();
+  else chooseOnHome('check');
+}
+/* Check or Remediate with nothing open: show the home screen's card for it instead of a file dialog the tab didn't announce. */
+function chooseOnHome(kind) {
+  setMode('home');
+  document.querySelector(kind === 'check' ? '[data-file="homeOpen"]' : '[data-file="homeRemediate"]').focus();
+  announce(kind === 'check' ? 'Choose a PDF to check, or try the sample PDF.' : 'Choose a PDF to remediate, or try an untagged sample.');
 }
 async function openAny(file) {
   if (!file) return;
@@ -27,6 +33,8 @@ $('#fontLicBtn').addEventListener('click', openFontLicences);
 $('#fontsClose').addEventListener('click', () => $('#fontsDialog').close());
 $('#fontsClose2').addEventListener('click', () => $('#fontsDialog').close());
 $('#fileInput').addEventListener('change', (e) => { openAny(e.target.files[0]); e.target.value = ''; });
+// Visible buttons open hidden file inputs: a file input itself is announced with its value ("no file selected"), cut short in WebKit.
+document.querySelectorAll('[data-file]').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.file).click()));
 $('#homeOpen').addEventListener('change', (e) => { openAny(e.target.files[0]); e.target.value = ''; });
 $('#sampleBtn').addEventListener('click', openSample);
 $('#homeSample').addEventListener('click', openSample);
@@ -43,10 +51,8 @@ $('#modeCheck').addEventListener('click', checkMode);
 $('#modeRemediate').addEventListener('click', () => {
   if (rt.T) { setMode('retag'); renderRetag(); }
   else if (state.mode === 'audit' && state.bytes) startRemediation(state.bytes, state.fileName);
-  else $('#remInput').click();
+  else chooseOnHome('remediate');
 });
-$('#checkInput').addEventListener('change', (e) => { openAny(e.target.files[0]); e.target.value = ''; });
-$('#remInput').addEventListener('change', (e) => { remediateFile(e.target.files[0]); e.target.value = ''; });
 $('#imgInput').addEventListener('change', (e) => onImageChosen(e.target.files[0]));
 $('#docForm').addEventListener('submit', submitDocDialog);
 $('#docCancel').addEventListener('click', () => $('#docDialog').close());
@@ -67,7 +73,7 @@ $('#downloadReport').addEventListener('click', downloadReport);
 const main = $('#main');
 main.addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dropping'); });
 main.addEventListener('dragleave', (e) => { if (e.target === main) document.body.classList.remove('dropping'); });
-main.addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('dropping'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) openAny(f); });
+main.addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('dropping'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (!f) return; if (e.target.closest && e.target.closest('[data-file="homeRemediate"]')) remediateFile(f); else openAny(f); });
 let rz;
 window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => {
   if (state.mode === 'audit' && state.pdf) renderPage();

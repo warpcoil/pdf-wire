@@ -60,7 +60,7 @@ function showRemChoice(name, X, R) {
   const hasDraft = !!(author.doc || loadLocalDraft());
   fill(body, 
     el('p', { style: 'margin:0' }, '“' + name + '”'),
-    el('h3', {}, 'What was found'),
+    el('h3', { id: 'remFound', tabindex: '-1' }, 'What was found'),
     el('ul', { class: 'plain' }, found.map((t) => el('li', {}, t))),
     R.flags.length ? el('ul', { class: 'findings-list' }, R.flags.map((f) => el('li', {}, el('div', { class: 'finding', style: 'cursor:default' }, icon('warning'), el('span', {}, el('span', { class: 't' }, f.title), el('span', { class: 'd' }, f.detail)))))) : null,
     complexCaveat(),
@@ -78,7 +78,7 @@ function showRemChoice(name, X, R) {
     if (m === 'tag') runTagInPlace(); else runRebuild();
   } }, 'Continue');
   fill(foot, el('span', { class: 'push' }), el('button', { type: 'button', class: 'btn', onclick: () => $('#remDialog').close() }, 'Cancel'), go);
-  go.focus();
+  $('#remFound').focus();   // read what was found first; Continue is a Tab or two away
 }
 
 async function runRebuild() {

@@ -103,6 +103,7 @@ build/
 ├── requirements.txt  Python dependencies (fontTools, for fonts and check only)
 ├── smoke-test.mjs    Optional export test in headless Chromium (Node)
 ├── remediate-test.mjs     Optional test of both remediation methods (Node)
+├── a11y-test.mjs          Optional keyboard and screen reader test (Node)
 ├── check-tagged.py        Independent structure check for tagged PDFs (pikepdf)
 ├── verapdf-check.py       veraPDF (PDF/UA-1) on every exported, rebuilt and tagged PDF
 ├── remediation-fixtures.py  Makes the ReportLab test PDFs in examples/remediation/
@@ -263,6 +264,15 @@ python check-tagged.py .cache/remediated/*-tagged.pdf
 python check-tagged.py .cache/remediated/two-column-newsletter-tagged.pdf --original ../examples/remediation/two-column-newsletter.pdf --render
 ```
 
+## Keyboard and screen reader test
+
+`build/a11y-test.mjs` checks, in headless Chromium (and WebKit with `--webkit`), what a VoiceOver review in Safari found and fixed: the **Check** and **Remediate** tabs go to the home screen instead of opening a file dialog when nothing is open; the file pickers are plain buttons with hidden inputs, so screen readers don't read "no file selected"; the title and alternative-text errors are only referenced by `aria-describedby` while they show; each page's tag list and the tags drawn over a page are one Tab stop with arrow keys inside; the **Show** checkboxes have no "✓" in their names; and the Remediate dialog starts on **What was found**. It doesn't replace testing with a screen reader.
+
+```
+cd build
+node a11y-test.mjs                             # or: node a11y-test.mjs --webkit
+```
+
 ## veraPDF
 
 `build/verapdf-check.py` runs [veraPDF](https://verapdf.org), the reference PDF/UA validator, on the files the two tests wrote, with the PDF/UA-1 profile:
@@ -284,7 +294,7 @@ To change the ReportLab test files, edit and run `python build/remediation-fixtu
 ## Before a release
 
 1. `python build/build.py all` if `fonts.json` changed. Otherwise `python build/build.py compile`, then `check`.
-2. `npm test` and `node remediate-test.mjs` in `build/`, then `python check-tagged.py .cache/remediated/*-tagged.pdf` and `python verapdf-check.py .cache/exports/*.pdf .cache/remediated/*.pdf`.
+2. `npm test`, `node remediate-test.mjs` and `node a11y-test.mjs --webkit` in `build/`, then `python check-tagged.py .cache/remediated/*-tagged.pdf` and `python verapdf-check.py .cache/exports/*.pdf .cache/remediated/*.pdf`.
 3. Optionally, also check an export with [PAC](https://pac.pdf-accessibility.org/).
 4. Update the test build number in the `<title>` in `src/index.html`, the brand in `src/html/appbar.html`, the producer in `src/js/pdf-writer.js`, the report footer in `src/js/audit-report.js`, and `README.md`.
 5. If the website should offer the new build, run `python wordpress/build-theme.py` and upload `wordpress/dist/pdf-wire-theme.zip`.

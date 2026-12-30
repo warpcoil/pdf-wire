@@ -281,11 +281,11 @@ function openAltDialog(entries, start, onClose) {
   const draw = () => {
     const e = entries[i];
     $('#altTitle').textContent = 'Describe images (' + (i + 1) + ' of ' + entries.length + ')';
-    const ta = el('textarea', { id: 'altText', class: 'input', rows: '3', 'aria-describedby': 'altHelp altErr' });
+    const ta = el('textarea', { id: 'altText', class: 'input', rows: '3', 'aria-describedby': 'altHelp' });   // altErr is added only while it shows
     ta.value = e.alt || '';
     const err = el('span', { id: 'altErr', class: 'errtext', hidden: true }, 'Write alternative text, or choose Decorative.');
     const cnt = el('span', { class: 'help num', 'aria-hidden': 'true' }, (ta.value.length) + ' / 250');
-    ta.addEventListener('input', () => { cnt.textContent = ta.value.length + ' / 250'; err.hidden = true; ta.removeAttribute('aria-invalid'); });
+    ta.addEventListener('input', () => { cnt.textContent = ta.value.length + ' / 250'; err.hidden = true; ta.removeAttribute('aria-invalid'); ta.setAttribute('aria-describedby', 'altHelp'); });
     let deco = !!e.decorative;
     const altField = el('div', { class: 'field', hidden: deco ? true : null }, el('label', { for: 'altText' }, 'Alternative text ', el('span', { class: 'req' }, 'Required')), ta,
       el('div', { style: 'display:flex;justify-content:space-between;gap:10px' }, el('span', { id: 'altHelp', class: 'help' }, 'Say what the image tells the reader in this document, in a sentence or two. Don’t start with “image of”.'), cnt), err);
@@ -305,7 +305,7 @@ function openAltDialog(entries, start, onClose) {
           altField)));
     const save = () => {
       const alt = ta.value.trim();
-      if (!deco && !alt) { err.hidden = false; ta.setAttribute('aria-invalid', 'true'); ta.focus(); return false; }
+      if (!deco && !alt) { err.hidden = false; ta.setAttribute('aria-invalid', 'true'); ta.setAttribute('aria-describedby', 'altErr altHelp'); ta.focus(); return false; }
       e.save(deco ? e.alt || '' : alt, deco); e.alt = deco ? e.alt : alt; e.decorative = deco; e.saved = true;
       return true;
     };

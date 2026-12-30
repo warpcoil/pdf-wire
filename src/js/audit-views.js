@@ -12,7 +12,7 @@ function renderTree() {
     $('#treeHint').textContent = 'This PDF has no tags. Screen readers will guess its structure.';
     return;
   }
-  $('#treeHint').textContent = 'Tags in reading order. Select one to inspect it.';
+  $('#treeHint').textContent = 'Tags in reading order. Select one to inspect it. In each page’s list, the arrow keys move between tags.';
   for (const p of state.pages) {
     const det = el('details', { class: 'tree-page', open: p.index === state.pageIndex ? true : null, 'data-page': p.index },
       el('summary', {}, 'Page ' + (p.index + 1), el('span', { class: 'count' }, plural(p.orderCount, 'block'))));
@@ -30,6 +30,7 @@ function renderTree() {
       det.append(build(p.roots));
     }
     host.append(det);
+    roving(det, '.row');
   }
 }
 
@@ -166,6 +167,7 @@ function drawOverlay(p, vp) {
       n.order ? el('span', { class: 'ord', 'aria-hidden': 'true' }, String(n.order)) : null);
     ov.append(b);
   }
+  roving(ov, '.ov');
   $('#sheet').classList.toggle('hide-tags', !$('#showTags').checked);
   $('#sheet').classList.toggle('hide-order', !$('#showOrder').checked);
 }
@@ -191,12 +193,12 @@ async function select(uid, fromTree) {
   if (n.page !== state.pageIndex) await goPage(n.page);
   document.querySelectorAll('.row[aria-current]').forEach((r) => r.removeAttribute('aria-current'));
   const row = document.querySelector('.row[data-uid="' + uid + '"]');
-  if (row) { row.setAttribute('aria-current', 'true'); const det = row.closest('details'); if (det) det.open = true; row.scrollIntoView({ block: 'nearest' }); }
+  if (row) { row.setAttribute('aria-current', 'true'); rovingFollow(row); const det = row.closest('details'); if (det) det.open = true; row.scrollIntoView({ block: 'nearest' }); }
   document.querySelectorAll('.ov.sel').forEach((o) => o.classList.remove('sel'));
   let target = n;
   let ovb = document.querySelector('.ov[data-uid="' + uid + '"]');
   while (!ovb && target.parent) { target = target.parent; ovb = document.querySelector('.ov[data-uid="' + target.uid + '"]'); }
-  if (ovb) { ovb.classList.add('sel'); if (fromTree) ovb.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); }
+  if (ovb) { ovb.classList.add('sel'); rovingFollow(ovb); if (fromTree) ovb.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); }
   renderInspector();
 }
 async function openFinding(f) {

@@ -82,6 +82,7 @@ body{margin:0;height:100%;display:flex;flex-direction:column;background:var(--bg
   font:var(--fs)/1.45 'Inter','Segoe UI',system-ui,-apple-system,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}   /* headings focused by script only, so screen readers start there */
 [hidden]{display:none!important}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .mono{font-family:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace}
@@ -115,9 +116,6 @@ body:not([data-mode="retag"]) .only-retag{display:none!important}
 .btn.primary[disabled]:hover{background:var(--accent)}
 .btn.link{border-color:transparent;background:transparent;color:var(--accent);font-weight:600;padding:0 8px}
 .btn.link:hover{background:var(--accent-soft)}
-.file-btn{position:relative}
-.file-btn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
-.file-btn:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .iconbtn{width:var(--h-lg);height:var(--h-lg);border-radius:var(--r-sm);border:0;background:transparent;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .iconbtn:hover{background:var(--panel-2)}
 .iconbtn[disabled]{opacity:.4;cursor:not-allowed}
@@ -296,7 +294,7 @@ pre.ofl{white-space:pre-wrap;font-size:12px;line-height:1.5;background:var(--pan
 .tgchk:hover{background:var(--panel-2)}
 .tgchk input{position:absolute;opacity:0;width:1px;height:1px}
 .tgchk:has(input:checked){background:var(--sel);border-color:var(--accent)}
-.tgchk:has(input:checked) span::before{content:"✓ ";color:var(--accent)}
+.tgchk:has(input:checked) span::before{content:"✓ " / "";color:var(--accent)}   /* empty alt text: the checkbox already says it is checked */
 .tgchk:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
 /* tag buttons (tag in place) */
 .tagbtn,.tagsel{font:500 12px/1 'JetBrains Mono',ui-monospace,monospace}
@@ -635,11 +633,8 @@ table.rtgrid th{background:var(--accent-soft);font-weight:600}
   <span class="chipnote only-retag" id="rtSaveChip"></span>
   <div class="bar-actions">
     <button type="button" class="btn" id="newBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h7l3 3v11H5z"/><path d="M10 9v5M7.5 11.5h5"/></svg>New</button>
-    <span class="btn file-btn">
-      <svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h3.6l1.8 2h5.6A1.5 1.5 0 0 1 17 8.5v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5z"/></svg>
-      <span aria-hidden="true">Open</span>
-      <input type="file" id="fileInput" accept="application/pdf,.pdf,.pwj,application/json,.json" aria-label="Open a PDF or a .pwj draft">
-    </span>
+    <button type="button" class="btn" data-file="fileInput" aria-label="Open a PDF or a .pwj draft"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h3.6l1.8 2h5.6A1.5 1.5 0 0 1 17 8.5v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5z"/></svg>Open</button>
+    <input type="file" id="fileInput" accept="application/pdf,.pdf,.pwj,application/json,.json" hidden>
     <button type="button" class="btn only-audit" id="backToEdit" hidden><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l1-4 8-8 3 3-8 8z"/><path d="M11 6l3 3"/></svg>Back to editing</button>
     <button type="button" class="btn only-audit" id="backToRetag" hidden><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10V4h6l8 8-6 6z"/><circle cx="6.5" cy="7.5" r="1"/></svg>Back to tagging</button>
     <button type="button" class="btn only-audit" id="sampleBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h7l3 3v11H5z"/><path d="M12 3v3h3"/><path d="M8 10h4M8 13h4"/></svg>Open sample PDF</button>
@@ -650,8 +645,6 @@ table.rtgrid th{background:var(--accent-soft);font-weight:600}
     <button type="button" class="btn only-retag" id="rtSaveBtn"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h9.5L16 6.5V16H4z"/><path d="M7 4v4h6V4"/><path d="M7 16v-5h6v5"/></svg>Save draft</button>
     <button type="button" class="btn primary only-retag" id="rtWrite"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10"/><path d="M6 7l4-4 4 4"/><path d="M4 13v3h12v-3"/></svg>Write tagged PDF</button>
   </div>
-  <input type="file" id="checkInput" accept="application/pdf,.pdf" hidden>
-  <input type="file" id="remInput" accept="application/pdf,.pdf" hidden>
 </header>
 
 <!-- Remediate: tag in place -->
@@ -769,10 +762,10 @@ table.rtgrid th{background:var(--accent-soft);font-weight:600}
         <div class="card"><h3>Create a new PDF</h3><p>Write with headings, paragraphs, lists, images and tables. The PDF is tagged as you write and can only be exported once it passes every check.</p>
           <div class="actions"><button type="button" class="btn primary" id="homeNew">New document</button></div></div>
         <div class="card"><h3>Remediate an existing PDF</h3><p>Make an inaccessible PDF accessible. Rebuild it as a new document, or tag the original pages in place. You review headings and tables and describe every image.</p>
-          <div class="actions"><span class="btn file-btn"><span aria-hidden="true">Choose a PDF</span><input type="file" id="homeRemediate" accept="application/pdf,.pdf" aria-label="Choose a PDF to remediate"></span>
+          <div class="actions"><button type="button" class="btn" data-file="homeRemediate" aria-label="Choose a PDF to remediate">Choose a PDF</button><input type="file" id="homeRemediate" accept="application/pdf,.pdf" hidden>
           <button type="button" class="btn" id="homeRemSample">Try an untagged sample</button></div></div>
         <div class="card"><h3>Check an existing PDF</h3><p>See its tags and reading order, and every WCAG and PDF/UA problem this version can detect.</p>
-          <div class="actions"><span class="btn file-btn"><span aria-hidden="true">Open a PDF</span><input type="file" id="homeOpen" accept="application/pdf,.pdf,.pwj,application/json,.json" aria-label="Open a PDF or a .pwj draft"></span>
+          <div class="actions"><button type="button" class="btn" data-file="homeOpen" aria-label="Open a PDF or a .pwj draft">Open a PDF</button><input type="file" id="homeOpen" accept="application/pdf,.pdf,.pwj,application/json,.json" hidden>
           <button type="button" class="btn" id="homeSample">Try the sample PDF</button></div></div>
       </div>
       <p class="small muted">You can also drop a PDF or a .pwj draft anywhere here. PDF Wire follows your computer’s light or dark setting.</p>
@@ -869,7 +862,7 @@ table.rtgrid th{background:var(--accent-soft);font-weight:600}
     <p class="small muted" style="margin:0">These settings go into the PDF’s metadata. PDF/UA needs a title and a language, so they come first.</p>
     <p class="note warnnote" id="dReplaceNote" hidden>A new document replaces the draft kept in this browser. Use Save draft first if you want to keep it.</p>
     <div class="field"><label for="dTitle">Document title <span class="req">Required</span></label>
-      <input id="dTitle" class="input" type="text" autocomplete="off" aria-describedby="dTitleHelp dTitleErr">
+      <input id="dTitle" class="input" type="text" autocomplete="off" aria-describedby="dTitleHelp">
       <span id="dTitleHelp" class="help">Shown in the title bar and read first by screen readers. Describe the content, not the file.</span>
       <span id="dTitleErr" class="errtext" hidden>Enter a title for the document.</span></div>
     <div class="grid2">
@@ -1147,6 +1140,30 @@ let uidSeq = 0;
 const mcidOf = (id) => { const m = /_mc(\d+)$/.exec(id || ''); return m ? +m[1] : null; };
 const tagName = (t) => (t && typeof t === 'object' && typeof t.name === 'string' ? t.name : t);
 const union = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+
+/* One Tab stop for a long run of buttons (a page's tags, the boxes on a page): Tab enters at the
+   current one and the next Tab leaves; the arrow keys, Home and End move between them. Screen
+   reader users can still read every button with their reading keys. Call again after re-rendering. */
+function roving(host, sel) {
+  if (!host.dataset.roving) {
+    host.dataset.roving = sel;
+    host.addEventListener('keydown', (e) => {
+      if (!e.target.matches(sel) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const all = [...host.querySelectorAll(sel)].filter((b) => b.getClientRects().length);
+      const i = all.indexOf(e.target);
+      const j = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[e.key];
+      if (j === undefined || i < 0) return;
+      e.preventDefault();
+      const t = all[Math.max(0, Math.min(j, all.length - 1))];
+      if (t) t.focus();
+    });
+    host.addEventListener('focusin', (e) => { if (e.target.matches(sel)) rovingSet(host, e.target); });
+  }
+  rovingSet(host, host.querySelector(sel + '[aria-current], ' + sel + '.sel') || host.querySelector(sel));
+}
+function rovingSet(host, cur) { if (cur) host.querySelectorAll(host.dataset.roving).forEach((b) => { b.tabIndex = b === cur ? 0 : -1; }); }
+/* keep the Tab stop on the selected item when it is selected some other way (from the page, a finding) */
+function rovingFollow(item) { const h = item && item.closest('[data-roving]'); if (h) rovingSet(h, item); }
 
 function setMode(m) {
   state.mode = m;
@@ -1588,7 +1605,7 @@ function renderTree() {
     $('#treeHint').textContent = 'This PDF has no tags. Screen readers will guess its structure.';
     return;
   }
-  $('#treeHint').textContent = 'Tags in reading order. Select one to inspect it.';
+  $('#treeHint').textContent = 'Tags in reading order. Select one to inspect it. In each page’s list, the arrow keys move between tags.';
   for (const p of state.pages) {
     const det = el('details', { class: 'tree-page', open: p.index === state.pageIndex ? true : null, 'data-page': p.index },
       el('summary', {}, 'Page ' + (p.index + 1), el('span', { class: 'count' }, plural(p.orderCount, 'block'))));
@@ -1606,6 +1623,7 @@ function renderTree() {
       det.append(build(p.roots));
     }
     host.append(det);
+    roving(det, '.row');
   }
 }
 
@@ -1742,6 +1760,7 @@ function drawOverlay(p, vp) {
       n.order ? el('span', { class: 'ord', 'aria-hidden': 'true' }, String(n.order)) : null);
     ov.append(b);
   }
+  roving(ov, '.ov');
   $('#sheet').classList.toggle('hide-tags', !$('#showTags').checked);
   $('#sheet').classList.toggle('hide-order', !$('#showOrder').checked);
 }
@@ -1767,12 +1786,12 @@ async function select(uid, fromTree) {
   if (n.page !== state.pageIndex) await goPage(n.page);
   document.querySelectorAll('.row[aria-current]').forEach((r) => r.removeAttribute('aria-current'));
   const row = document.querySelector('.row[data-uid="' + uid + '"]');
-  if (row) { row.setAttribute('aria-current', 'true'); const det = row.closest('details'); if (det) det.open = true; row.scrollIntoView({ block: 'nearest' }); }
+  if (row) { row.setAttribute('aria-current', 'true'); rovingFollow(row); const det = row.closest('details'); if (det) det.open = true; row.scrollIntoView({ block: 'nearest' }); }
   document.querySelectorAll('.ov.sel').forEach((o) => o.classList.remove('sel'));
   let target = n;
   let ovb = document.querySelector('.ov[data-uid="' + uid + '"]');
   while (!ovb && target.parent) { target = target.parent; ovb = document.querySelector('.ov[data-uid="' + target.uid + '"]'); }
-  if (ovb) { ovb.classList.add('sel'); if (fromTree) ovb.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); }
+  if (ovb) { ovb.classList.add('sel'); rovingFollow(ovb); if (fromTree) ovb.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); }
   renderInspector();
 }
 async function openFinding(f) {
@@ -3646,14 +3665,16 @@ function openDocDialog(mode) {
   document.querySelector('input[name="dSize"][value="' + (d.pageSize === 'Letter' ? 'Letter' : 'A4') + '"]').checked = true;
   $('#dTemplateWrap').hidden = mode === 'edit';
   $('#dReplaceNote').hidden = !(mode === 'new' && author.doc);
-  $('#dTitleErr').hidden = true; $('#dTitle').removeAttribute('aria-invalid');
+  $('#dTitleErr').hidden = true; $('#dTitle').removeAttribute('aria-invalid'); $('#dTitle').setAttribute('aria-describedby', 'dTitleHelp');
   $('#docDialog').showModal();
   $('#dTitle').focus();
 }
 function submitDocDialog(e) {
   e.preventDefault();
   const title = $('#dTitle').value.trim();
-  if (!title) { $('#dTitleErr').hidden = false; $('#dTitle').setAttribute('aria-invalid', 'true'); $('#dTitle').focus(); return; }
+  if (!title) {   // the error is only referenced while it shows: screen readers read hidden text that aria-describedby points at
+    $('#dTitleErr').hidden = false; $('#dTitle').setAttribute('aria-invalid', 'true'); $('#dTitle').setAttribute('aria-describedby', 'dTitleErr dTitleHelp'); $('#dTitle').focus(); return;
+  }
   const s = { title, lang: $('#dLang').value, author: $('#dAuthor').value.trim(), font: $('#dFont').value, pageSize: document.querySelector('input[name="dSize"]:checked').value,
     template: (document.querySelector('input[name="dTemplate"]:checked') || {}).value || 'blank' };
   $('#docDialog').close();
@@ -5344,11 +5365,11 @@ function openAltDialog(entries, start, onClose) {
   const draw = () => {
     const e = entries[i];
     $('#altTitle').textContent = 'Describe images (' + (i + 1) + ' of ' + entries.length + ')';
-    const ta = el('textarea', { id: 'altText', class: 'input', rows: '3', 'aria-describedby': 'altHelp altErr' });
+    const ta = el('textarea', { id: 'altText', class: 'input', rows: '3', 'aria-describedby': 'altHelp' });   // altErr is added only while it shows
     ta.value = e.alt || '';
     const err = el('span', { id: 'altErr', class: 'errtext', hidden: true }, 'Write alternative text, or choose Decorative.');
     const cnt = el('span', { class: 'help num', 'aria-hidden': 'true' }, (ta.value.length) + ' / 250');
-    ta.addEventListener('input', () => { cnt.textContent = ta.value.length + ' / 250'; err.hidden = true; ta.removeAttribute('aria-invalid'); });
+    ta.addEventListener('input', () => { cnt.textContent = ta.value.length + ' / 250'; err.hidden = true; ta.removeAttribute('aria-invalid'); ta.setAttribute('aria-describedby', 'altHelp'); });
     let deco = !!e.decorative;
     const altField = el('div', { class: 'field', hidden: deco ? true : null }, el('label', { for: 'altText' }, 'Alternative text ', el('span', { class: 'req' }, 'Required')), ta,
       el('div', { style: 'display:flex;justify-content:space-between;gap:10px' }, el('span', { id: 'altHelp', class: 'help' }, 'Say what the image tells the reader in this document, in a sentence or two. Don’t start with “image of”.'), cnt), err);
@@ -5368,7 +5389,7 @@ function openAltDialog(entries, start, onClose) {
           altField)));
     const save = () => {
       const alt = ta.value.trim();
-      if (!deco && !alt) { err.hidden = false; ta.setAttribute('aria-invalid', 'true'); ta.focus(); return false; }
+      if (!deco && !alt) { err.hidden = false; ta.setAttribute('aria-invalid', 'true'); ta.setAttribute('aria-describedby', 'altErr altHelp'); ta.focus(); return false; }
       e.save(deco ? e.alt || '' : alt, deco); e.alt = deco ? e.alt : alt; e.decorative = deco; e.saved = true;
       return true;
     };
@@ -6125,6 +6146,7 @@ function renderRtList() {
           iss ? icon(iss, iss === 'error' ? 'Needs alternative text' : 'Not checked yet') : null)));
     }));
     det.append(ol);
+    roving(det, '.row');
     if (arts.length) det.append(el('details', { class: 'more', style: 'margin:4px 10px 8px' }, el('summary', {}, plural(arts.length, 'artifact') + ' left out'),
       el('ul', { class: 'plain small' }, arts.map((a) => el('li', {}, clip(a.text || 'Image', 50) + ' (' + a.why + ') ',
         el('button', { type: 'button', class: 'btn link small', style: 'min-height:32px;padding:0 4px', onclick: () => rtRestore(a) }, 'Read it'))))));
@@ -6135,10 +6157,10 @@ function rtSelect(id, fromList) {
   const b = rtFind(id); if (!b) return;
   rt.sel = id;
   document.querySelectorAll('#rtList .row[aria-current]').forEach((r) => r.removeAttribute('aria-current'));
-  const row = document.querySelector('#rtList .row[data-rid="' + id + '"]'); if (row) { row.setAttribute('aria-current', 'true'); if (!fromList) row.scrollIntoView({ block: 'nearest' }); }
+  const row = document.querySelector('#rtList .row[data-rid="' + id + '"]'); if (row) { row.setAttribute('aria-current', 'true'); rovingFollow(row); if (!fromList) row.scrollIntoView({ block: 'nearest' }); }
   renderRtProps(); rtUpdateToolbar();
   if (b.page !== rt.page) { rt.page = b.page; rtRenderPage(); }
-  else { document.querySelectorAll('#rtOverlay .ov.sel').forEach((o) => o.classList.remove('sel')); const ov = document.querySelector('#rtOverlay .ov[data-rid="' + id + '"]'); if (ov) { ov.classList.add('sel'); if (fromList) ov.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
+  else { document.querySelectorAll('#rtOverlay .ov.sel').forEach((o) => o.classList.remove('sel')); const ov = document.querySelector('#rtOverlay .ov[data-rid="' + id + '"]'); if (ov) { ov.classList.add('sel'); rovingFollow(ov); if (fromList) ov.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
 }
 async function rtRenderPage() {
   const T = rt.T, P = T.Xp.pages[rt.page]; if (!P) return;
@@ -6185,6 +6207,7 @@ async function rtRenderPage() {
       el('span', { class: 'labels', 'aria-hidden': 'true' }, el('span', { class: 'tag' }, isArt ? 'Artifact' : b.role)),
       isArt ? null : el('span', { class: 'ord', 'aria-hidden': 'true' }, String(ord))));
   }
+  roving(ov, '.ov');
   $('#rtSheet').classList.toggle('hide-order', !$('#rtShowOrder').checked);
   $('#rtSheet').classList.toggle('hide-tags', !$('#rtShowTags').checked);
   $('#rtPageLabel').textContent = 'Page ' + (rt.page + 1) + ' of ' + T.Xp.pages.length;
@@ -6755,7 +6778,7 @@ function showRemChoice(name, X, R) {
   const hasDraft = !!(author.doc || loadLocalDraft());
   fill(body, 
     el('p', { style: 'margin:0' }, '“' + name + '”'),
-    el('h3', {}, 'What was found'),
+    el('h3', { id: 'remFound', tabindex: '-1' }, 'What was found'),
     el('ul', { class: 'plain' }, found.map((t) => el('li', {}, t))),
     R.flags.length ? el('ul', { class: 'findings-list' }, R.flags.map((f) => el('li', {}, el('div', { class: 'finding', style: 'cursor:default' }, icon('warning'), el('span', {}, el('span', { class: 't' }, f.title), el('span', { class: 'd' }, f.detail)))))) : null,
     complexCaveat(),
@@ -6773,7 +6796,7 @@ function showRemChoice(name, X, R) {
     if (m === 'tag') runTagInPlace(); else runRebuild();
   } }, 'Continue');
   fill(foot, el('span', { class: 'push' }), el('button', { type: 'button', class: 'btn', onclick: () => $('#remDialog').close() }, 'Cancel'), go);
-  go.focus();
+  $('#remFound').focus();   // read what was found first; Continue is a Tab or two away
 }
 
 async function runRebuild() {
@@ -6987,7 +7010,13 @@ async function checkMode() {
       openBytes(out.bytes, slug(author.doc.title) + '.pdf');
     } catch (e) { console.error(e); alert('The draft could not be built: ' + (e.message || e)); }
   } else if (state.pdf) setMode('audit');
-  else $('#checkInput').click();
+  else chooseOnHome('check');
+}
+/* Check or Remediate with nothing open: show the home screen's card for it instead of a file dialog the tab didn't announce. */
+function chooseOnHome(kind) {
+  setMode('home');
+  document.querySelector(kind === 'check' ? '[data-file="homeOpen"]' : '[data-file="homeRemediate"]').focus();
+  announce(kind === 'check' ? 'Choose a PDF to check, or try the sample PDF.' : 'Choose a PDF to remediate, or try an untagged sample.');
 }
 async function openAny(file) {
   if (!file) return;
@@ -7006,6 +7035,8 @@ $('#fontLicBtn').addEventListener('click', openFontLicences);
 $('#fontsClose').addEventListener('click', () => $('#fontsDialog').close());
 $('#fontsClose2').addEventListener('click', () => $('#fontsDialog').close());
 $('#fileInput').addEventListener('change', (e) => { openAny(e.target.files[0]); e.target.value = ''; });
+// Visible buttons open hidden file inputs: a file input itself is announced with its value ("no file selected"), cut short in WebKit.
+document.querySelectorAll('[data-file]').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.file).click()));
 $('#homeOpen').addEventListener('change', (e) => { openAny(e.target.files[0]); e.target.value = ''; });
 $('#sampleBtn').addEventListener('click', openSample);
 $('#homeSample').addEventListener('click', openSample);
@@ -7022,10 +7053,8 @@ $('#modeCheck').addEventListener('click', checkMode);
 $('#modeRemediate').addEventListener('click', () => {
   if (rt.T) { setMode('retag'); renderRetag(); }
   else if (state.mode === 'audit' && state.bytes) startRemediation(state.bytes, state.fileName);
-  else $('#remInput').click();
+  else chooseOnHome('remediate');
 });
-$('#checkInput').addEventListener('change', (e) => { openAny(e.target.files[0]); e.target.value = ''; });
-$('#remInput').addEventListener('change', (e) => { remediateFile(e.target.files[0]); e.target.value = ''; });
 $('#imgInput').addEventListener('change', (e) => onImageChosen(e.target.files[0]));
 $('#docForm').addEventListener('submit', submitDocDialog);
 $('#docCancel').addEventListener('click', () => $('#docDialog').close());
@@ -7046,7 +7075,7 @@ $('#downloadReport').addEventListener('click', downloadReport);
 const main = $('#main');
 main.addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dropping'); });
 main.addEventListener('dragleave', (e) => { if (e.target === main) document.body.classList.remove('dropping'); });
-main.addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('dropping'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) openAny(f); });
+main.addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('dropping'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (!f) return; if (e.target.closest && e.target.closest('[data-file="homeRemediate"]')) remediateFile(f); else openAny(f); });
 let rz;
 window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => {
   if (state.mode === 'audit' && state.pdf) renderPage();

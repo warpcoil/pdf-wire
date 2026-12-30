@@ -47,7 +47,7 @@
 .tgchk:hover{background:var(--panel-2)}
 .tgchk input{position:absolute;opacity:0;width:1px;height:1px}
 .tgchk:has(input:checked){background:var(--sel);border-color:var(--accent)}
-.tgchk:has(input:checked) span::before{content:"✓ ";color:var(--accent)}
+.tgchk:has(input:checked) span::before{content:"✓ " / "";color:var(--accent)}   /* empty alt text: the checkbox already says it is checked */
 .tgchk:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
 /* tag buttons (tag in place) */
 .tagbtn,.tagsel{font:500 12px/1 'JetBrains Mono',ui-monospace,monospace}

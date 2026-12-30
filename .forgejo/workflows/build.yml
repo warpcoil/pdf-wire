@@ -60,6 +60,9 @@ jobs:
       - name: Remediation tests (rebuild and tag in place)
         working-directory: build
         run: node remediate-test.mjs
+      - name: Keyboard and screen reader test
+        working-directory: build
+        run: node a11y-test.mjs
       - name: Independent check of the tagged PDFs
         working-directory: build
         run: python3 check-tagged.py .cache/remediated/*-tagged.pdf
@@ -141,7 +144,7 @@ jobs:
           set -euo pipefail
           api="${GITHUB_API_URL:-$GITHUB_SERVER_URL/api/v1}/repos/$GITHUB_REPOSITORY"
           cat > notes.md <<EOF
-          PDF Wire **test build $BUILD**, from commit \`${GITHUB_SHA::7}\`. Checked with \`build.py check\`, the export smoke test, the remediation tests and \`check-tagged.py\`.
+          PDF Wire **test build $BUILD**, from commit \`${GITHUB_SHA::7}\`. Checked with \`build.py check\`, the export smoke test, the remediation tests, the keyboard and screen reader test and \`check-tagged.py\`.
 
           | File | What it is |
           |---|---|
