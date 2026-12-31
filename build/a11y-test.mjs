@@ -26,7 +26,6 @@ await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
 const URL = "http://127.0.0.1:" + srv.address().port + "/";
 async function open(b) {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
-  await p.route(/counter\.warp\.co\.il/, (r) => r.abort());
   await p.goto(URL); await p.waitForFunction(() => window.__app && window.pdfjsLib, null, { timeout: 30000 });
   return p;
 }

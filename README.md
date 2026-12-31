@@ -131,8 +131,6 @@ The app is a single self-contained file, `index.html`. Open it in a current vers
 
 **PDF.js 6.5.438**, which renders and parses PDFs, and **pdf-lib 1.17.1**, which reads and writes files tagged in place, are built into `index.html`, so the app works offline, including opened straight from disk. Its interface fonts, **Inter** and **JetBrains Mono**, are built in too, so it loads nothing from other sites.
 
-The hosted copy also counts page views with [GoatCounter](https://www.goatcounter.com/), which sets no cookies and never sees your documents. Remove its `<script>` tag from `src/index.html` if you host the app yourself.
-
 For how to use the app, see the [user guide](docs/USER-GUIDE.md).
 
 `index.html` is compiled from the sources in `src/`. To change the app, edit `src/` and run `python build/build.py compile`; see [docs/BUILD.md](docs/BUILD.md).

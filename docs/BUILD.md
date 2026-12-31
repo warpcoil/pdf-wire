@@ -325,8 +325,4 @@ To update either library, change its `version` in `vendor/vendor.json`, run `pyt
 
 ## Runtime dependencies
 
-One resource is not built into `index.html`, and it is optional:
-
-- The GoatCounter page-view counter, on the hosted copy only.
-
-The interface fonts, **Inter** and **JetBrains Mono**, are built in (`src/generated/ui-fonts.css`). The smoke test fails if the page requests anything from another site.
+Nothing: `index.html` loads no resources from other sites, and the hosted copy counts no page views. The interface fonts, **Inter** and **JetBrains Mono**, are built in (`src/generated/ui-fonts.css`). The smoke test fails if the page requests anything from another site.

@@ -39,7 +39,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(e.message));
-await page.route(/counter\.warp\.co\.il|fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
 await page.goto(pathToFileURL(html).href);
 await page.waitForFunction(() => window.__app && window.pdfjsLib, null, { timeout: 30000 });
 
