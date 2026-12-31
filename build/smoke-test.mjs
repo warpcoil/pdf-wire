@@ -5,7 +5,7 @@
 // used) and runs each PDF through the app's own release-gate audit.
 // Fails if any export throws or the audit reports an error, if the built-in
 // interface fonts don't load, or if the page requests anything from another
-// site (other than the visit counter, which the test blocks).
+// site.
 //
 //   cd build && npm install && npx playwright install chromium
 //   npm test                         (or: node smoke-test.mjs [index.html] [draft.pwj])
@@ -35,11 +35,10 @@ const page = await browser.newPage();
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(e.message));
 
-// Don't count test runs in site analytics. Apart from that counter, the page
-// must load nothing from anywhere else: everything is built into index.html.
+// The page must load nothing from anywhere else: everything is built into
+// index.html.
 const external = [];
-page.on('request', (r) => { const u = r.url(); if (!/^(file|data|blob):/.test(u) && !/\/\/counter\.warp\.co\.il\//.test(u)) external.push(u); });
-await page.route(/counter\.warp\.co\.il/, (r) => r.abort());
+page.on('request', (r) => { const u = r.url(); if (!/^(file|data|blob):/.test(u)) external.push(u); });
 
 await page.goto(pathToFileURL(html).href);
 await page.waitForFunction(() => window.__app && window.pdfjsLib, null, { timeout: 30000 });
@@ -143,7 +142,7 @@ for (const r of linkResults) {
 }
 if (pageErrors.length) { console.log('page errors:', pageErrors); failed++; }
 const fontsReady = await (async () => { const b = await chromium.launch(); const p = await b.newPage();
-  await p.route(/counter\.warp\.co\.il/, (r) => r.abort()); await p.goto(pathToFileURL(html).href);
+  await p.goto(pathToFileURL(html).href);
   const ok = await p.evaluate(async () => { const want = ['400 14px Inter', '600 14px Inter', '500 12px "JetBrains Mono"']; for (const f of want) await document.fonts.load(f); return want.every((f) => document.fonts.check(f)) && [...document.fonts].filter((f) => f.status === 'loaded').length >= 2; });
   await b.close(); return ok; })();
 // Served from a web server, as on the live site, PDF.js runs in a real worker
@@ -154,7 +153,6 @@ const workerCheck = await (async () => {
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   const b = await chromium.launch(); const p = await b.newPage();
   try {
-    await p.route(/counter\.warp\.co\.il/, (r) => r.abort());
     await p.goto('http://127.0.0.1:' + srv.address().port + '/');
     await p.waitForFunction(() => window.__app && window.pdfjsLib, null, { timeout: 30000 });
     return await p.evaluate(async (d) => {
